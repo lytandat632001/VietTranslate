@@ -1,0 +1,51 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:viet_translate/main.dart';
+import 'package:viet_translate/features/auth/account.dart';
+import 'package:viet_translate/l10n/strings.dart';
+import 'package:viet_translate/workspace.dart';
+
+void main() {
+  testWidgets('Unconfigured Firebase cannot unlock Home', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final account = await Account.open();
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(child: VietTranslate(account, prefs)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Chưa cấu hình Firebase'), findsOneWidget);
+    expect(find.byType(Workspace), findsNothing);
+  });
+  testWidgets(
+    'Six locale home screens fit 320dp and original draft is retained',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      for (final locale in languages.values) {
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              locale: locale,
+              supportedLocales: languages.values,
+              localizationsDelegates: Strings.localizationsDelegates,
+              home: Workspace(logout: () async {}),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+      await tester.tap(find.byType(FilledButton).first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'IP 192.168.1.1');
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.pump();
+      expect(find.text('IP 192.168.1.1'), findsOneWidget);
+    },
+  );
+}
