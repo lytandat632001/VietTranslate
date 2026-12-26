@@ -72,5 +72,13 @@
   "saveChat": "儲存對話",
   "saveFailed": "無法儲存資料",
   "savedChat": "對話已儲存",
-  "micInterim": "辨識中…"
+  "micInterim": "辨識中…",
+  "translationEnable": "啟用自動翻譯",
+  "translationLoading": "正在下載翻譯模型…",
+  "translationReady": "本機翻譯已就緒",
+  "translationUnavailable": "此瀏覽器或裝置不支援翻譯。",
+  "translationOff": "請啟用自動翻譯。",
+  "translationTitle": "譯文",
+  "micGuide": "在 Chrome 開啟 HTTPS 頁面，檢查麥克風權限和輸入裝置，再開啟揚聲器。請先取得參與者同意。",
+  "micChecking": "正在檢查麥克風…"
 }

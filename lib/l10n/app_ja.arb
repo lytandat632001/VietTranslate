@@ -72,5 +72,13 @@
   "saveChat": "会話を保存",
   "saveFailed": "データを保存できません",
   "savedChat": "会話を保存しました",
-  "micInterim": "認識中…"
+  "micInterim": "認識中…",
+  "translationEnable": "自動翻訳を有効にする",
+  "translationLoading": "翻訳モデルをダウンロード中…",
+  "translationReady": "端末内翻訳の準備完了",
+  "translationUnavailable": "このブラウザーまたは端末では翻訳を利用できません。",
+  "translationOff": "自動翻訳を有効にしてください。",
+  "translationTitle": "翻訳",
+  "micGuide": "Chrome で HTTPS ページを開き、マイク権限と入力デバイスを確認して、スピーカーをオンにしてください。参加者の同意を得てください。",
+  "micChecking": "マイクを確認中…"
 }

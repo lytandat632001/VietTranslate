@@ -72,5 +72,13 @@
   "saveChat": "Save conversation",
   "saveFailed": "Could not save data",
   "savedChat": "Conversation saved",
-  "micInterim": "Recognizing…"
+  "micInterim": "Recognizing…",
+  "translationEnable": "Enable automatic translation",
+  "translationLoading": "Downloading translation model…",
+  "translationReady": "On-device translation ready",
+  "translationUnavailable": "Translation unavailable on this browser or device.",
+  "translationOff": "Enable automatic translation.",
+  "translationTitle": "Translation",
+  "micGuide": "Open the HTTPS page in Chrome, check microphone permission and input device, then turn on the speaker. Listen only with participants’ consent.",
+  "micChecking": "Checking microphone…"
 }

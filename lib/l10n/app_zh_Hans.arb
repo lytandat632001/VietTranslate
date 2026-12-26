@@ -72,5 +72,13 @@
   "saveChat": "保存对话",
   "saveFailed": "无法保存数据",
   "savedChat": "对话已保存",
-  "micInterim": "识别中…"
+  "micInterim": "识别中…",
+  "translationEnable": "启用自动翻译",
+  "translationLoading": "正在下载翻译模型…",
+  "translationReady": "本地翻译已就绪",
+  "translationUnavailable": "当前浏览器或设备不支持翻译。",
+  "translationOff": "请启用自动翻译。",
+  "translationTitle": "译文",
+  "micGuide": "在 Chrome 中打开 HTTPS 页面，检查麦克风权限和输入设备，再打开扬声器。请先取得参与者同意。",
+  "micChecking": "正在检查麦克风…"
 }

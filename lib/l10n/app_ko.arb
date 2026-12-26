@@ -72,5 +72,13 @@
   "saveChat": "대화 저장",
   "saveFailed": "데이터 저장 실패",
   "savedChat": "대화 저장 완료",
-  "micInterim": "인식 중…"
+  "micInterim": "인식 중…",
+  "translationEnable": "자동 번역 사용",
+  "translationLoading": "번역 모델 다운로드 중…",
+  "translationReady": "기기 내 번역 준비 완료",
+  "translationUnavailable": "이 브라우저 또는 기기에서는 번역을 사용할 수 없습니다.",
+  "translationOff": "자동 번역을 켜세요.",
+  "translationTitle": "번역",
+  "micGuide": "Chrome에서 HTTPS 페이지를 열고 마이크 권한과 입력 기기를 확인한 후 스피커를 켜세요. 참여자의 동의를 얻으세요.",
+  "micChecking": "마이크 확인 중…"
 }

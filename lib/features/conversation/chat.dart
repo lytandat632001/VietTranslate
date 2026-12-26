@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'recognition.dart' if (dart.library.js_interop) 'recognition_web.dart';
 import 'domain/speech_groups.dart';
+import '../translation/translator.dart'
+    if (dart.library.js_interop) '../translation/translator_web.dart';
 import '../storage/local_data.dart';
 import '../storage/panels.dart' show speechLocales;
 import 'clean_draft.dart';
@@ -44,6 +46,86 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
   late final messages = widget.conversation.messages;
   late final groups = SpeechGroups(Duration(seconds: widget.gap));
   final rec = Recognition();
+  final translator = LocalTranslator();
+  final _translationVersions = <String, int>{};
+  final _translationTimers = <String, Timer>{};
+  final _translationStates = <String, String>{};
+  bool _checkingMic = false;
+  int _micAttempt = 0;
+  String get source => widget.conversation.from;
+  String get target => widget.conversation.to;
+  String get translationState {
+    final states = [
+      translator.state(source, target),
+      translator.state(target, source),
+    ];
+    if (states.every((s) => s == 'ready')) return 'ready';
+    if (states.contains('loading')) return 'loading';
+    if (states.contains('off')) return 'off';
+    return 'error';
+  }
+
+  Future<void> enableTranslation() async {
+    if (!translator.supported || source == 'auto') return;
+    void changed() {
+      if (mounted) setState(() {});
+    }
+
+    final a = translator.prepare(target, source, changed),
+        b = translator.prepare(source, target, changed);
+    await Future.wait([a, b]);
+    if (!mounted) return;
+    for (final m in messages.where(
+      (m) => m.role != 'user' && m.translation.isEmpty,
+    )) {
+      requestTranslation(m, immediate: true);
+    }
+    setState(() {});
+  }
+
+  void requestTranslation(ChatEntry m, {bool immediate = false}) {
+    _translationTimers.remove(m.id)?.cancel();
+    final version = (_translationVersions[m.id] ?? 0) + 1;
+    _translationVersions[m.id] = version;
+    final from = m.role == 'peer' ? source : target,
+        to = m.role == 'peer' ? target : source;
+    final text = m.text, fromDict = widget.lookup(from, to, text);
+    if (fromDict != null) {
+      m.translation = fromDict;
+      _translationStates[m.id] = 'ready';
+      return;
+    }
+    final state = translator.state(from, to);
+    _translationStates[m.id] = state;
+    if (!['ready', 'loading'].contains(state)) return;
+    _translationStates[m.id] = 'loading';
+    Future<void> run() async {
+      final value = await translator.translate(from, to, text);
+      if (!mounted ||
+          !messages.contains(m) ||
+          m.text != text ||
+          _translationVersions[m.id] != version)
+        return;
+      setState(() {
+        m.translation = value ?? '';
+        _translationStates[m.id] = value == null ? 'error' : 'ready';
+      });
+      widget.changed();
+    }
+
+    if (immediate) {
+      unawaited(run());
+    } else {
+      _translationTimers[m.id] = Timer(const Duration(milliseconds: 350), run);
+    }
+  }
+
+  String translationLabel(Strings t, String state) => switch (state) {
+    'loading' => t.translationLoading,
+    'ready' => t.translationReady,
+    'off' => t.translationOff,
+    _ => t.translationUnavailable,
+  };
   final clock = Stopwatch()..start();
   Timer? ticker;
   String status = 'stopped';
@@ -73,6 +155,8 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
   }
 
   void stop({bool refresh = true}) {
+    _micAttempt++;
+    _checkingMic = false;
     rec.stop();
     groups.close();
     groups.newEngineSession();
@@ -83,13 +167,17 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed && rec.running) stop();
+    if (state != AppLifecycleState.resumed && (rec.running || _checkingMic))
+      stop();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     ticker?.cancel();
+    for (final timer in _translationTimers.values) timer.cancel();
+    translator.dispose();
+    _micAttempt++;
     rec.stop();
     stopVoice();
     draft.dispose();
@@ -98,7 +186,7 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
 
   Future<void> enable() async {
     final t = Strings.of(context)!;
-    if (rec.running) {
+    if (rec.running || _checkingMic) {
       stop();
       return;
     }
@@ -129,6 +217,32 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
     );
     if (consent != true || !mounted) return;
     stopVoice();
+    final attempt = ++_micAttempt;
+    setState(() {
+      _checkingMic = true;
+      status = 'checking';
+    });
+    final permission = await rec.requestPermission();
+    if (!mounted || attempt != _micAttempt) return;
+    setState(() => _checkingMic = false);
+    if (permission != 'granted') {
+      setState(() => status = permission);
+      if (mounted)
+        showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(statusLabel(t)),
+            content: Text(t.micGuide),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c),
+                child: Text(t.cancel),
+              ),
+            ],
+          ),
+        );
+      return;
+    }
     engine++;
     rec.start(
       speechLocales[widget.conversation.from]!,
@@ -170,6 +284,7 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
               ) ??
               '';
           if (found == null) messages.add(m);
+          requestTranslation(m, immediate: finalResult);
         });
         if (finalResult) widget.changed();
       },
@@ -180,14 +295,18 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
     'listening' => t.micListening,
     'waiting' => t.micWaiting,
     'starting' => t.micStarting,
+    'checking' => t.micChecking,
     'unsupported' => t.micUnavailable,
     'choose' => t.micChoose,
-    'not-allowed' || 'service-not-allowed' => t.micPermission,
+    'not-allowed' ||
+    'service-not-allowed' ||
+    'policy-blocked' ||
+    'permission-check-failed' => t.micPermission,
     'stopped' => t.micStop,
     _ => t.micError,
   };
   void play(String text, String lang) {
-    if (rec.running) stop();
+    if (rec.running || _checkingMic) stop();
     speak(text, speechLocales[lang] ?? lang, widget.rate, () {
       if (mounted)
         ScaffoldMessenger.of(
@@ -211,30 +330,23 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
     final raw = draft.text;
     setState(() {
       messages.add(ChatEntry(id: localId(), role: 'user', text: raw));
-      if (widget.blue && widget.mine == 0) {
-        final suggestion = suggestDraft(raw);
-        final refined = suggestion.$2;
-        final translated =
-            widget.lookup(
-              widget.conversation.to,
-              widget.conversation.from,
-              refined,
-            ) ??
-            widget.lookup(
-              widget.conversation.to,
-              widget.conversation.from,
-              raw,
-            ) ??
-            (widget.conversation.from == 'zh-Hans' ? suggestion.$3 : '');
-        messages.add(
-          ChatEntry(
-            id: localId(),
-            role: 'blue',
-            text: refined,
-            translation: translated,
-          ),
-        );
-      }
+      final suggestion = widget.blue && widget.mine == 0
+          ? suggestDraft(raw)
+          : (2, raw, '', '');
+      final refined = suggestion.$2;
+      final dictionary =
+          widget.lookup(target, source, raw) ??
+          widget.lookup(target, source, refined);
+      final sample = source == 'zh-Hans' ? suggestion.$3 : '';
+      final m = ChatEntry(
+        id: localId(),
+        role: widget.blue ? 'blue' : 'translated',
+        text: refined,
+        translation: dictionary ?? sample,
+        reading: dictionary == null && sample.isNotEmpty ? suggestion.$4 : '',
+      );
+      messages.add(m);
+      if (m.translation.isEmpty) requestTranslation(m, immediate: true);
       draft.clear();
     });
     widget.changed();
@@ -310,7 +422,10 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
             if (!isUser) const Divider(height: 8),
             if (!isUser && m.translation.isEmpty)
               Text(
-                t.noTranslation,
+                translationLabel(
+                  t,
+                  _translationStates[m.id] ?? translationState,
+                ),
                 style: TextStyle(color: foreground, fontSize: 12),
               ),
             if (m.translation.isNotEmpty)
@@ -394,6 +509,28 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
           child: SafeArea(
             child: Column(
               children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          translationLabel(t, translationState),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed:
+                            translator.supported &&
+                                source != 'auto' &&
+                                !['ready', 'loading'].contains(translationState)
+                            ? enableTranslation
+                            : null,
+                        child: Text(t.translationEnable),
+                      ),
+                    ],
+                  ),
+                ),
                 Expanded(
                   child: messages.isEmpty
                       ? Center(
@@ -418,10 +555,12 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
                   child: Row(
                     children: [
                       IconButton(
-                        tooltip: rec.running ? t.micStop : t.micStart,
+                        tooltip: rec.running || _checkingMic
+                            ? t.micStop
+                            : t.micStart,
                         onPressed: enable,
                         icon: Icon(
-                          rec.running
+                          rec.running || _checkingMic
                               ? Icons.pause_circle_outline
                               : Icons.mic_none_rounded,
                           color: colors.primary,
@@ -449,7 +588,7 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
                       ),
                       TextButton.icon(
                         onPressed: () {
-                          if (rec.running) stop();
+                          if (rec.running || _checkingMic) stop();
                           stopVoice();
                           Navigator.push(
                             context,

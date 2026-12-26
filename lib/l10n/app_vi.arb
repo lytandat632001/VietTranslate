@@ -72,5 +72,13 @@
   "saveChat": "Lưu hội thoại",
   "saveFailed": "Không thể lưu dữ liệu",
   "savedChat": "Đã lưu hội thoại",
-  "micInterim": "Đang nhận diện…"
+  "micInterim": "Đang nhận diện…",
+  "translationEnable": "Bật dịch tự động",
+  "translationLoading": "Đang tải mô hình dịch…",
+  "translationReady": "Dịch trên thiết bị đã sẵn sàng",
+  "translationUnavailable": "Dịch chưa khả dụng trên trình duyệt hoặc thiết bị này.",
+  "translationOff": "Hãy bật dịch tự động.",
+  "translationTitle": "Bản dịch",
+  "micGuide": "Mở trang HTTPS trong Chrome, kiểm tra quyền microphone và thiết bị đầu vào, rồi bật loa ngoài. Chỉ lắng nghe khi người tham gia đã đồng ý.",
+  "micChecking": "Đang kiểm tra microphone…"
 }

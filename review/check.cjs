@@ -7,3 +7,25 @@ console.log('Dictionary, persistence, final transcript and 10-second grouping ch
 let retry=new v.SpeechGroups(10000);retry.update(0,'kept',true,0);retry.update(1,'discard this',false,1);retry.resetResults();assert.equal(retry.update(0,'next',true,2).text,'kept next');
 global.window={SpeechRecognition:class {start(){this.onstart();}abort(){this.aborted=true;}}};
 const BrowserSpeech=require('./speech.js');let statuses=[],results=[];let mic=new BrowserSpeech({lang:'vi-VN',onStatus:s=>statuses.push(s),onResult:(...r)=>results.push(r)});mic.start();assert(mic.running);assert.equal(statuses.at(-1),'listening');const engine=mic.rec;let result=[{transcript:'Xin chào'}];result.isFinal=true;engine.onresult({resultIndex:0,results:[result]});assert.deepEqual(results,[[0,'Xin chào',true]]);engine.onerror({error:'not-allowed'});assert.equal(mic.running,false);assert.equal(statuses.at(-1),'not-allowed');mic.stop();assert(engine.aborted);assert.equal(statuses.at(-1),'stopped');console.log('Speech adapter mock: start, results, permission error and stop passed');
+const LocalTranslator=require('./translator.js');
+const {microphoneContext,requestMicrophone}=require('./mic.js');
+(async()=>{
+ const calls=[];
+ const engine={availability:async o=>{calls.push(['availability',o]);return 'downloadable'},create:async o=>{calls.push(['create',o.sourceLanguage,o.targetLanguage]);o.monitor({addEventListener:(name,cb)=>cb({loaded:.5})});return {translate:async text=>'TEST:'+text}}};
+ const trans=new LocalTranslator({api:engine});
+ assert.equal((await trans.translate('vi','zh-Hans','Câu thử')).state,'off');
+ await Promise.all([trans.prepare('vi','zh-Hans'),trans.prepare('zh-Hans','vi')]);
+ assert.equal(trans.state('vi','zh-Hans'),'ready');assert.equal(trans.progress('vi','zh-Hans'),1);
+ assert(calls.some(x=>x[0]==='create'&&x[1]==='vi'&&x[2]==='zh'));
+ assert.equal((await trans.translate('vi','zh-Hans','Câu thử')).text,'TEST:Câu thử');
+ await trans.prepare('vi','zh-Hans');assert.equal(calls.filter(c=>c[0]==='create').length,2);
+ const unsupported=new LocalTranslator({api:null});await unsupported.prepare('ja','ko');assert.equal((await unsupported.translate('ja','ko','試験')).state,'unsupported');
+ const blocked=new LocalTranslator({api:{availability:async()=> 'unavailable',create:async()=>{throw Error('unexpected')}}});await blocked.prepare('ja','ko');assert.equal(blocked.state('ja','ko'),'unavailable');
+ let stopped=0;
+ const nav={mediaDevices:{getUserMedia:async options=>{assert.equal(options.audio,true);assert.equal(options.video,false);const track={readyState:'live',stop:()=>stopped++};return {getAudioTracks:()=>[track],getTracks:()=>[track]}}}};
+ assert.equal(microphoneContext({permissionsPolicy:{allowsFeature:()=>false}},nav,true),'policy-blocked');
+ assert.equal(await requestMicrophone(nav,{},true),'granted');assert.equal(stopped,1);
+ assert.equal(await requestMicrophone({mediaDevices:{getUserMedia:async()=>{throw {name:'NotAllowedError'}}}},{},true),'not-allowed');
+ assert.equal(await requestMicrophone({mediaDevices:{getUserMedia:async()=>{throw {name:'NotReadableError'}}}},{},true),'device-busy');
+ console.log('Translator adapter mock: directions, progress, unsupported and cache passed; microphone diagnosis and cleanup passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

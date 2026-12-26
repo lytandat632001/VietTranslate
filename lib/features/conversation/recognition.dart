@@ -1,6 +1,7 @@
 class Recognition {
   bool get supported => false;
   bool get running => false;
+  Future<String> requestPermission() async => "unsupported";
   void start(
     String locale, {
     required void Function(String) status,
