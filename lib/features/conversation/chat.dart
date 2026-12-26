@@ -334,13 +334,11 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
           ? suggestDraft(raw)
           : (2, raw, '', '');
       final refined = suggestion.$2;
-      final dictionary =
-          widget.lookup(target, source, raw) ??
-          widget.lookup(target, source, refined);
+      final dictionary = widget.lookup(target, source, refined);
       final sample = source == 'zh-Hans' ? suggestion.$3 : '';
       final m = ChatEntry(
         id: localId(),
-        role: widget.blue ? 'blue' : 'translated',
+        role: widget.blue && widget.mine == 0 ? 'blue' : 'translated',
         text: refined,
         translation: dictionary ?? sample,
         reading: dictionary == null && sample.isNotEmpty ? suggestion.$4 : '',
@@ -379,7 +377,11 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
           children: [
             if (!isUser)
               Text(
-                isPeer ? t.peer : '✧ Blue · ${t.demoBlue}',
+                isPeer
+                    ? t.peer
+                    : m.role == 'translated'
+                    ? t.translationTitle
+                    : '✧ Blue · ${t.demoBlue}',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 12,

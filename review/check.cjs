@@ -59,3 +59,25 @@ const {OfflineTranslator,TranslationManager}=require('./offline-translator.js');
  const retry=manager.prepareOffline();workers[1].receive({type:'load-error',code:'model-error'});assert.equal(await retry,false);assert.equal(offline.status,'model-error');
  console.log('Offline translation worker mock: explicit loading, scheduling, latest revision, cancel and error passed.');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Verify the compiled Dart formatter, not a separately implemented JS mock.
+require('./blue.js');
+for(const [input,expected] of [
+ ['mai bận ko đi đc','Ngày mai mình bận nên không đi được.'],
+ ['chưa hiểu lắm','Mình chưa hiểu lắm.'],
+ ['nói chậm chút','Bạn nói chậm hơn một chút được không?'],
+ ['chị gửi file cho Minh lúc 15h nha','Chị gửi file cho Minh lúc 15h nha.'],
+ ['em gửi file cho chị nha','Em gửi file cho chị nha.'],
+ ['tôi không muốn nói chậm','Tôi không muốn nói chậm.'],
+ ['tôi học tiếng Trung 3 năm rồi','Tôi học tiếng Trung 3 năm rồi.'],
+ ['tôi chưa hiễu lắm','Tôi chưa hiểu lắm.'],
+ ['Mai bận không đi được','Mai bận không đi được.']
+]){
+ const first=Array.from(global.refine(input));
+ assert.equal(first[0],expected);
+ global.refine('Một câu hoàn toàn khác');
+ assert.deepEqual(Array.from(global.refine(input)),first);
+}
+assert.equal(global.refine('nói chậm chút')[1],'可以说慢一点吗？');
+assert.equal(global.refine('tôi học tiếng Trung 3 năm rồi')[1],'');
+console.log('Blue: compiled Dart natural draft correction and isolation passed');
