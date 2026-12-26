@@ -11,7 +11,7 @@
   "speaker": "对方语言",
   "mine": "我的语言",
   "auto": "自动识别",
-  "start": "打开对话",
+  "start": "开始",
   "refine": "自动润色回复",
   "language": "应用语言",
   "logout": "退出登录",
@@ -25,5 +25,6 @@
   "offline": "未连接",
   "saved": "已保存",
   "draft": "撰写回复",
-  "localOnly": "仅限本次会话"
+  "localOnly": "仅限本次会话",
+  "translateText": "文本翻译"
 }

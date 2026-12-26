@@ -11,7 +11,7 @@
   "speaker": "Speaker language",
   "mine": "My language",
   "auto": "Auto detect",
-  "start": "Open conversation",
+  "start": "Start",
   "refine": "Polish replies automatically",
   "language": "App language",
   "logout": "Sign out",
@@ -25,5 +25,6 @@
   "offline": "Not connected",
   "saved": "Saved",
   "draft": "Draft a reply",
-  "localOnly": "This session only"
+  "localOnly": "This session only",
+  "translateText": "Translate text"
 }

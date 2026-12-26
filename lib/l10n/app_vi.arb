@@ -11,7 +11,7 @@
   "speaker": "Ngôn ngữ đối phương",
   "mine": "Ngôn ngữ của tôi",
   "auto": "Tự động nhận diện",
-  "start": "Mở hội thoại",
+  "start": "Bắt đầu",
   "refine": "Tự tinh chỉnh câu trả lời",
   "language": "Ngôn ngữ ứng dụng",
   "logout": "Đăng xuất",
@@ -25,5 +25,6 @@
   "offline": "Chưa kết nối",
   "saved": "Đã lưu",
   "draft": "Soạn câu trả lời",
-  "localOnly": "Chỉ lưu trong phiên này"
+  "localOnly": "Chỉ lưu trong phiên này",
+  "translateText": "Dịch văn bản"
 }

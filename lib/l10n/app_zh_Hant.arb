@@ -11,7 +11,7 @@
   "speaker": "對方語言",
   "mine": "我的語言",
   "auto": "自動辨識",
-  "start": "開啟對話",
+  "start": "開始",
   "refine": "自動潤飾回覆",
   "language": "應用程式語言",
   "logout": "登出",
@@ -25,5 +25,6 @@
   "offline": "未連線",
   "saved": "已儲存",
   "draft": "撰寫回覆",
-  "localOnly": "僅限本次對話"
+  "localOnly": "僅限本次對話",
+  "translateText": "文字翻譯"
 }

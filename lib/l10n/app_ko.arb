@@ -11,7 +11,7 @@
   "speaker": "상대방 언어",
   "mine": "내 언어",
   "auto": "자동 감지",
-  "start": "대화 열기",
+  "start": "시작",
   "refine": "답변 자동 다듬기",
   "language": "앱 언어",
   "logout": "로그아웃",
@@ -25,5 +25,6 @@
   "offline": "연결 안 됨",
   "saved": "저장됨",
   "draft": "답장 작성",
-  "localOnly": "현재 세션에서만 유지"
+  "localOnly": "현재 세션에서만 유지",
+  "translateText": "텍스트 번역"
 }

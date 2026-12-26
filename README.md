@@ -42,7 +42,7 @@ Chạy `flutter run -d chrome --dart-define-from-file=firebase.local.json` hoặ
 - Giao diện sáu ngôn ngữ, ghi nhớ locale và chế độ màu. zh là dự phòng của Flutter, không có lựa chọn thứ bảy.
 - Trang chủ, chọn ngôn ngữ phiên, bốn tab, tra sáu thuật ngữ IT và đánh dấu trong phiên và nhập câu gốc trong RAM. Khi rời hội thoại, câu đã nhập bị xóa. Lịch sử hiện trống.
 - Segmenter và Transcript thuần Dart có kiểm thử. Các mốc phụ 60 giây và 500 ký tự là tham số thử nghiệm tại ranh giới phát ngôn.
-- Chưa nối luồng audio, dịch, phát âm, Blue, tải mô hình, Drift và đồng bộ Firestore. Blue hiển thị trạng thái chưa kết nối. Có bốn mẫu câu ngoại tuyến trên màn hình đăng nhập và trong hội thoại. Không ghi âm và không gửi câu nhập ra bên ngoài.
+- Chưa nối luồng audio, dịch, phát âm, Blue, tải mô hình, Drift và đồng bộ Firestore. Công tắc Blue lưu lựa chọn trong phiên, chưa kết nối AI. Dịch văn bản mới hỗ trợ nhập. Có bốn mẫu câu ngoại tuyến trên màn hình đăng nhập và trong hội thoại. Không ghi âm và không gửi câu nhập ra bên ngoài.
 
 ## Mốc tiếp theo
 
