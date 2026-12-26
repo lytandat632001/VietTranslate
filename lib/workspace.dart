@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/strings.dart';
 import 'features/conversation/chat.dart';
+import 'features/conversation/phrases.dart';
 
 const languages = {
   'vi': Locale('vi'),
@@ -49,7 +50,30 @@ class Workspace extends ConsumerStatefulWidget {
 
 class _WorkspaceState extends ConsumerState<Workspace> {
   int tab = 0;
-  bool blue = true, chat = false;
+  bool chat = false, savedOnly = false;
+  final saved = <String>{};
+  final words = const [
+    'IP · Địa chỉ IP · IP 地址',
+    'Network cable · Dây mạng · 网线',
+    'Printer · Máy in · 打印机',
+    'Router · Bộ định tuyến · 路由器',
+    'Password · Mật khẩu · 密码',
+    'Server · Máy chủ · 服务器',
+  ];
+  String initial = '';
+  void openChat([String value = '']) => setState(() {
+    initial = value;
+    chat = true;
+  });
+  Future<void> pick() async {
+    final v = await choosePhrase(
+      context,
+      names.keys.toList().indexOf(target),
+      names.keys.toList().indexOf(source),
+    );
+    if (mounted && v != null) openChat(v);
+  }
+
   String source = 'auto', target = 'vi', query = '';
   @override
   Widget build(BuildContext context) {
@@ -68,7 +92,13 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) setState(() => chat = false);
         },
-        child: Chat(blue: blue, onBack: () => setState(() => chat = false)),
+        child: Chat(
+          initial: initial,
+          pair: "${names[source] ?? t.auto}  →  ${names[target]}",
+          mine: names.keys.toList().indexOf(target),
+          other: names.keys.toList().indexOf(source),
+          onBack: () => setState(() => chat = false),
+        ),
       );
     }
     final page = switch (tab) {
@@ -81,30 +111,39 @@ class _WorkspaceState extends ConsumerState<Workspace> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.graphic_eq_rounded,
-                    size: 44,
-                    color: theme.colorScheme.primary,
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        backgroundColor: theme.colorScheme.secondaryContainer,
+                        child: Icon(
+                          Icons.graphic_eq_rounded,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          t.live,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  Text(
-                    t.live,
-                    style: theme.textTheme.titleLarge,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 22),
                   picker(t.speaker, source, {
                     'auto': t.auto,
                     ...names,
                   }, (s) => source = s),
+                  const SizedBox(height: 12),
                   picker(t.mine, target, names, (s) {
                     target = s;
                     if (source == s) source = 'auto';
                   }),
                   const SizedBox(height: 16),
                   FilledButton.icon(
-                    onPressed: source == target
-                        ? null
-                        : () => setState(() => chat = true),
+                    onPressed: source == target ? null : () => openChat(),
                     icon: const Icon(Icons.forum_outlined),
                     label: Text(t.start),
                   ),
@@ -113,13 +152,70 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             ),
           ),
           const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final entry in [
+                (
+                  Icons.chat_bubble_outline_rounded,
+                  t.phrases,
+                  source == target ? null : pick,
+                ),
+                (
+                  Icons.menu_book_rounded,
+                  t.dictionary,
+                  () => setState(() => tab = 2),
+                ),
+              ])
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      right: entry.$2 == t.phrases ? 6 : 0,
+                      left: entry.$2 == t.dictionary ? 6 : 0,
+                    ),
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: entry.$3,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(entry.$1, color: theme.colorScheme.primary),
+                              const SizedBox(height: 10),
+                              Text(entry.$2, style: theme.textTheme.titleSmall),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
           Card(
-            child: SwitchListTile(
-              secondary: const Icon(Icons.auto_awesome),
-              title: const Text('Blue AI'),
+            child: ListTile(
+              leading: Icon(
+                Icons.auto_awesome,
+                color: theme.colorScheme.primary,
+              ),
+              title: Text(
+                'Blue AI',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.primary,
+                ),
+              ),
               subtitle: Text(t.refine),
-              value: blue,
-              onChanged: (v) => setState(() => blue = v),
+              trailing: Icon(
+                Icons.cloud_off_outlined,
+                semanticLabel: t.offline,
+              ),
+              onTap: () => ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(t.unavailable))),
             ),
           ),
         ],
@@ -135,13 +231,41 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             ),
             onChanged: (v) => setState(() => query = v),
           ),
-          for (final word in const [
-            'IP · Địa chỉ IP · IP 地址',
-            'Network cable · Dây mạng · 网线',
-            'Printer · Máy in · 打印机',
-          ])
-            if (word.toLowerCase().contains(query.trim().toLowerCase()))
-              ListTile(title: Text(word)),
+          Wrap(
+            spacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              FilterChip(
+                label: Text(t.saved),
+                selected: savedOnly,
+                onSelected: (v) => setState(() => savedOnly = v),
+              ),
+              Text(t.localOnly, style: theme.textTheme.bodySmall),
+            ],
+          ),
+          for (final word in words.where(
+            (w) =>
+                (!savedOnly || saved.contains(w)) &&
+                w.toLowerCase().contains(query.trim().toLowerCase()),
+          ))
+            ListTile(
+              title: SelectableText(word),
+              trailing: IconButton(
+                tooltip: t.saved,
+                isSelected: saved.contains(word),
+                selectedIcon: const Icon(Icons.bookmark),
+                icon: const Icon(Icons.bookmark_border),
+                onPressed: () => setState(() {
+                  if (!saved.add(word)) saved.remove(word);
+                }),
+              ),
+            ),
+          if (!words.any(
+            (w) =>
+                (!savedOnly || saved.contains(w)) &&
+                w.toLowerCase().contains(query.trim().toLowerCase()),
+          ))
+            Text(t.empty),
         ],
       ),
       _ => Card(
@@ -197,7 +321,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             constraints: const BoxConstraints(maxWidth: 520),
             child: Material(
               color: theme.colorScheme.surface,
-              elevation: 3,
+              elevation: 5,
               borderRadius: BorderRadius.circular(18),
               child: Padding(
                 padding: const EdgeInsets.all(5),
@@ -249,7 +373,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     Map<String, String> options,
     ValueChanged<String> update,
   ) => InputDecorator(
-    decoration: InputDecoration(labelText: label),
+    decoration: InputDecoration(
+      labelText: label,
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+    ),
     child: DropdownButtonHideUnderline(
       child: DropdownButton<String>(
         value: value,

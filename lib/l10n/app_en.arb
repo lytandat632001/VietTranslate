@@ -20,5 +20,10 @@
   "empty": "No data yet",
   "dark": "Dark mode",
   "reply": "Type a reply",
-  "send": "Send"
+  "send": "Send",
+  "phrases": "Quick phrases",
+  "offline": "Not connected",
+  "saved": "Saved",
+  "draft": "Draft a reply",
+  "localOnly": "This session only"
 }

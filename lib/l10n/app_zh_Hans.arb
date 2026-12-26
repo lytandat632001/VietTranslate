@@ -20,5 +20,10 @@
   "empty": "暂无数据",
   "dark": "深色模式",
   "reply": "输入回复",
-  "send": "发送"
+  "send": "发送",
+  "phrases": "常用语",
+  "offline": "未连接",
+  "saved": "已保存",
+  "draft": "撰写回复",
+  "localOnly": "仅限本次会话"
 }

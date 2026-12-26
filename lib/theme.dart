@@ -23,6 +23,19 @@ ThemeData appTheme(Brightness mode) {
       backgroundColor: Colors.transparent,
       centerTitle: false,
     ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: dark ? const Color(0xff192939) : const Color(0xfff1f6fb),
+      labelStyle: TextStyle(color: primary, fontWeight: FontWeight.w600),
+      border: OutlineInputBorder(
+        borderSide: BorderSide.none,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderSide: BorderSide(color: primary, width: 1.5),
+        borderRadius: BorderRadius.circular(14),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: colors.surface,
       elevation: 0,

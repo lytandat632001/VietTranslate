@@ -1,3 +1,4 @@
+import 'features/conversation/phrases.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -139,6 +140,21 @@ class _GateState extends State<SessionGate> {
                       if (widget.account.auth == null) Text(t.setup),
                       if (failed || snapshot.hasError) Text(t.error),
                       const LocaleMenu(),
+                      TextButton.icon(
+                        icon: const Icon(Icons.chat_bubble_outline),
+                        label: Text(t.phrases),
+                        onPressed: () {
+                          final i = names.keys.toList().indexOf(
+                            Localizations.localeOf(context).toLanguageTag(),
+                          );
+                          choosePhrase(
+                            context,
+                            i,
+                            i == 1 ? 0 : 1,
+                            readOnly: true,
+                          );
+                        },
+                      ),
                     ],
                   ),
                 ),

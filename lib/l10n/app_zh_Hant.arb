@@ -20,5 +20,10 @@
   "empty": "暫無資料",
   "dark": "深色模式",
   "reply": "輸入回覆",
-  "send": "傳送"
+  "send": "傳送",
+  "phrases": "常用語",
+  "offline": "未連線",
+  "saved": "已儲存",
+  "draft": "撰寫回覆",
+  "localOnly": "僅限本次對話"
 }

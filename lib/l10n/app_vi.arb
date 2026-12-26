@@ -20,5 +20,10 @@
   "empty": "Chưa có dữ liệu",
   "dark": "Giao diện tối",
   "reply": "Nhập câu trả lời",
-  "send": "Gửi"
+  "send": "Gửi",
+  "phrases": "Mẫu câu nhanh",
+  "offline": "Chưa kết nối",
+  "saved": "Đã lưu",
+  "draft": "Soạn câu trả lời",
+  "localOnly": "Chỉ lưu trong phiên này"
 }

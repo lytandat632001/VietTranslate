@@ -18,6 +18,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Chưa cấu hình Firebase'), findsOneWidget);
     expect(find.byType(Workspace), findsNothing);
+    await tester.tap(find.text('Mẫu câu nhanh'));
+    await tester.pumpAndSettle();
+    expect(find.text('Could you repeat that?'), findsOneWidget);
+    expect(find.byType(Workspace), findsNothing);
   });
   testWidgets(
     'Six locale home screens fit 320dp and original draft is retained',
