@@ -3,8 +3,11 @@ const {LANG,id,load,save,newList,newWord,findWords,matchTranslation,makeSession,
 let storageOk=true;let browserStorage;try{browserStorage=localStorage;}catch{storageOk=false;}let db=load(browserStorage),page='home',currentList=null,session=null,recognizer=null,groups=null,status='stopped',sampleTimer=null,sampleIndex=0,paused=false,lastTick=Date.now(),toastTimer;
 let micRequest=0;
 const translationTimers=new WeakMap(),translationVersions=new WeakMap();
-const translator=new LocalTranslator({onChange:()=>updateTranslationBar()});
-const translationNames={off:'Chưa bật dịch tự động',unsupported:'Trình duyệt chưa hỗ trợ dịch trên thiết bị',unavailable:'Cặp ngôn ngữ hoặc thiết bị chưa hỗ trợ',loading:'Đang tải mô hình dịch…',activation:'Cần nhấn bật dịch lại',error:'Lỗi dịch · thử lại',ready:'Dịch trên thiết bị đang sẵn sàng','too-long':'Văn bản quá dài'};
+const independentUrl='https://lytandat632001.github.io/VietTranslate/review/';
+const nativeTranslator=new LocalTranslator({onChange:()=>updateTranslationBar()});
+const offlineTranslator=new OfflineTranslator({onChange:()=>updateTranslationBar()});
+const translator=new TranslationManager({native:nativeTranslator,offline:offlineTranslator,onChange:()=>updateTranslationBar()});
+const translationNames={off:'Chưa bật dịch tự động',unsupported:'Trình duyệt chưa hỗ trợ dịch trên thiết bị',unavailable:'Cặp ngôn ngữ hoặc thiết bị chưa hỗ trợ',loading:'Đang tải mô hình dịch…',activation:'Cần nhấn bật dịch lại',error:'Lỗi dịch · thử lại',ready:'Dịch trên thiết bị đang sẵn sàng','too-long':'Văn bản quá dài','model-error':'Không tải hoặc chạy được mô hình dịch','storage':'Không đủ bộ nhớ lưu mô hình','timeout':'Quá thời gian tải hoặc xử lý',superseded:'Đang cập nhật bản dịch'};
 function translatePairState(owner){
  const states=[translator.state(owner.target,owner.source),translator.state(owner.source,owner.target)];
  if(states.every(s=>s==='ready'))return 'ready';
@@ -13,13 +16,46 @@ function translatePairState(owner){
  if(states.includes('ready'))return 'partial';
  return states[0];
 }
+function engineStatus(owner){
+ if(translator.mode==='offline'){
+  const state=offlineTranslator.status;
+  if(state==='loading'){
+    return offlineTranslator.phase==='runtime'?'Đang tải thư viện dịch…':offlineTranslator.phase==='testing'?'Đang kiểm tra mô hình dịch…':'Đang tải mô hình · '+Math.round(offlineTranslator.loaded/1000000)+' MB';
+  }
+  if(state==='ready')return 'Bộ dịch riêng · sẵn sàng';
+  return translationNames[state]||translationNames.error;
+ }
+ if(!owner)return nativeTranslator.supported?'Dịch Chrome nếu có':'Chrome không hỗ trợ · dùng bộ dịch riêng';
+ const state=translatePairState(owner),progress=Math.round((translator.progress(owner.target,owner.source)+translator.progress(owner.source,owner.target))*50);
+ return state==='partial'?'Dịch Chrome mới sẵn sàng một chiều':state==='loading'?'Đang tải gói dịch Chrome… '+progress+'%':translationNames[state]||translationNames.error;
+}
 function updateTranslationBar(){
+ const textEngine=$('#trEngine');if(textEngine)textEngine.textContent=engineStatus(null);
  const statusEl=$('#translationStatus'),button=$('#translationControl');
  if(!statusEl||!button||!session)return;
- const state=translatePairState(session),progress=Math.round((translator.progress(session.target,session.source)+translator.progress(session.source,session.target))*50);
- statusEl.textContent=state==='partial'?'Dịch được một chiều; thử bật lại chiều còn lại':state==='loading'?(translationNames.loading+' '+progress+'%'):translationNames[state]||translationNames.error;
- button.disabled=state==='ready'||state==='loading'||state==='unsupported';button.textContent=state==='ready'?'Đã bật':state==='loading'?'Đang tải':state==='unsupported'?'Không hỗ trợ':'Bật dịch tự động';
- button.title='Chrome có thể tải gói ngôn ngữ lần đầu; văn bản được dịch trên thiết bị.';
+ const state=translatePairState(session);
+ statusEl.textContent=engineStatus(session);
+ button.disabled=state==='ready'||(state==='loading'&&translator.mode==='native');
+ if(state==='ready'){button.textContent='Đã bật';button.dataset.action='enable-translation';}
+ else if(state==='loading'&&translator.mode==='offline'){button.textContent='Hủy tải';button.dataset.action='cancel-offline';}
+ else if(state==='loading'){button.textContent='Đang tải';button.dataset.action='enable-translation';}
+ else if(state==='off'&&translator.mode==='native'&&nativeTranslator.supported){button.textContent='Bật dịch tự động';button.dataset.action='enable-translation';}
+ else{button.textContent='Dùng bộ dịch riêng';button.dataset.action='offline-download';}
+ button.title='Dịch trên thiết bị; không tự gửi câu chat đến dịch vụ bên ngoài.';
+}
+function offlineDownload(){
+ dialog('Tải bộ dịch riêng','<p>Chrome không hỗ trợ? Dùng mô hình M2M100 chạy ngay trong trình duyệt, không cần API trả phí.</p><div class="notice"><b>Khoảng 650–700 MB</b> tải lần đầu. Nên dùng Wi-Fi và máy có đủ RAM/dung lượng. Trình duyệt có thể không lưu được mô hình lâu dài.</div><p class="meta">Tải thư viện từ jsDelivr và mô hình công khai từ Hugging Face. Văn bản được xử lý tại máy, không gửi làm yêu cầu dịch lên máy chủ. Có thể hủy tải bất cứ lúc nào.</p>',()=>{void enableOffline()},'Tải mô hình');
+}
+async function enableOffline(){
+ const owner=session;
+ const ready=await translator.prepareOffline();
+ if(ready&&session===owner&&owner){
+  for(const m of owner.messages)if(m.type!=='me'&&m.translationSource!=='sample'&&!m.translation)translateMessage(owner,m,{immediate:true});
+  redrawLog();
+ }
+ updateTranslationBar();
+ if(ready)notify('Bộ dịch riêng đã sẵn sàng.');
+ else if(offlineTranslator.status!=='off')notify(translationNames[offlineTranslator.status]||'Không thể tải bộ dịch riêng.');
 }
 function translateMessage(owner,m,{immediate=false}={}){
  if(!owner||!m?.text?.trim()||!m.other||!m.lang)return;
@@ -34,13 +70,13 @@ function translateMessage(owner,m,{immediate=false}={}){
  if(!['loading','ready'].includes(state))return;
  m.translationState='loading';
  const run=async()=>{
-   const result=await translator.translate(m.lang,m.other,text);
+   const result=await translator.translate(m.lang,m.other,text,{key:m.id,priority:m.type!=='peer'});
    if(session!==owner||translationVersions.get(m)!==version||m.text!==text||!owner.messages.includes(m))return;
    m.translation=result.text;m.translationState=result.state;m.translationSource=result.text?'local':'';
    redrawLog();autoSave();
    if(db.sessions.some(s=>s.id===owner.id)&&saveSession(db,owner))persist();
  };
- if(immediate)void run();else translationTimers.set(m,setTimeout(run,350));
+ if(immediate)void run();else translationTimers.set(m,setTimeout(run,translator.mode==='offline'?1100:350));
 }
 async function enableTranslation(){
  if(!session)return;
@@ -83,6 +119,9 @@ function show(p){
 function home(){
  header('Viet Translate','Bản xem thử Web',null,btn('moon','Chuyển giao diện','theme'));
  $('#content').innerHTML='<div class="stack"><article class="card"><div class="row"><span class="brandicon">'+icon('wave')+'</span><h2>Phiên dịch trực tiếp</h2></div><div class="divider"></div><div class="language-line row">'+icon('mic')+'<label class="grow">Ngôn ngữ đối phương<select id="source">'+opts(db.settings.source)+'</select></label></div><div class="divider"></div><div class="language-line row">'+icon('translate')+'<label class="grow">Ngôn ngữ của tôi<select id="target">'+opts(db.settings.target)+'</select></label></div><div class="divider"></div><button type="button" class="primary full" data-action="begin">'+icon('mic')+' Bắt đầu</button></article><article class="card row"><span class="brandicon">'+icon('spark')+'</span><div class="grow"><h3>Blue AI</h3><small>Tinh chỉnh theo quy tắc · chưa kết nối AI</small></div><input class="switch" id="blue" aria-label="Blue AI" type="checkbox" '+(db.settings.blue?'checked':'')+'></article><article class="card tools"><button data-action="translate">'+icon('file')+' Dịch văn bản</button><button data-action="dictionary">'+icon('book')+' Từ điển</button></article><button class="outline full" data-action="demo">Hội thoại mẫu · Trung–Việt</button><p class="meta">Micro thu lời nói qua loa ngoài. Dịch tự động trên thiết bị nếu trình duyệt hỗ trợ, hoặc tra từ điển cá nhân.</p></div>';
+ if(microphoneContext()==='policy-blocked'||window.self!==window.top){
+  $('#content .stack').insertAdjacentHTML('afterbegin','<article class="card stack"><h3>Microphone trong khung xem trước bị chặn</h3><p class="meta">Mở bản Web độc lập trong Chrome trên thiết bị của bạn. Quyền micro vẫn do trình duyệt và hệ điều hành kiểm soát.</p><a class="standalone" href="'+independentUrl+'" target="_blank" rel="noopener">Mở Viet Translate độc lập</a><small>'+independentUrl+'</small></article>');
+ }
  $('#source').onchange=e=>{db.settings.source=e.target.value;persist();};$('#target').onchange=e=>{db.settings.target=e.target.value;persist();};$('#blue').onchange=e=>{db.settings.blue=e.target.checked;persist();};
 }
 function settings(){
@@ -126,8 +165,8 @@ function history(){
 function detail(s){header('Chi tiết hội thoại',date(s.createdAt),'history');$('#content').innerHTML='<div class="stack"><div class="card"><h3>'+pair(s.source,s.target)+'</h3><small>'+s.messages.length+' tin nhắn'+(s.mode==='demo'?' · Hội thoại mẫu':'')+'</small></div><div id="detailLog">'+s.messages.map(m=>bubble(m,false)).join('')+'</div></div>';}
 function translate(){
  header('Dịch văn bản','Dịch trên thiết bị hoặc tra từ điển','home');
- $('#content').innerHTML='<div class="stack"><div class="card stack"><div class="grid"><label>Ngôn ngữ gốc<select id="trFrom">'+opts(db.settings.source)+'</select></label><label>Bản dịch<select id="trTo">'+opts(db.settings.target)+'</select></label></div><textarea id="trText" maxlength="2000" rows="5" placeholder="Nhập từ hoặc câu"></textarea><button class="primary full" id="trBtn">Dịch</button><div id="trOut" role="status" class="notice">Dùng từ điển cá nhân hoặc tải mô hình dịch trên thiết bị khi bạn nhấn Dịch. Không gửi văn bản đến API bên ngoài.</div></div></div>';
- $('#trBtn').onclick=async()=>{
+ $('#content').innerHTML='<div class="stack"><div class="card stack"><div class="grid"><label>Ngôn ngữ gốc<select id="trFrom">'+opts(db.settings.source)+'</select></label><label>Bản dịch<select id="trTo">'+opts(db.settings.target)+'</select></label></div><textarea id="trText" maxlength="2000" rows="5" placeholder="Nhập từ hoặc câu"></textarea><button class="primary full" id="trBtn">Dịch</button><div id="trEngine" role="status" class="meta"></div><div class="row"><button class="outline grow" data-action="offline-download">Dùng bộ dịch riêng</button><button class="small" data-action="cancel-offline">Hủy tải</button></div><div id="trOut" role="status" class="notice">Dùng từ điển cá nhân hoặc tải mô hình dịch trên thiết bị khi bạn nhấn Dịch. Không gửi văn bản đến API bên ngoài.</div></div></div>';
+ updateTranslationBar();$('#trBtn').onclick=async()=>{
   const from=$('#trFrom').value,to=$('#trTo').value,text=$('#trText').value.trim(),out=$('#trOut'),button=$('#trBtn');
   if(!text){out.textContent='Nhập nội dung cần dịch.';return;}
   const found=matchTranslation(db.lists,from,to,text);if(found){out.textContent=found.text;return;}
@@ -144,7 +183,7 @@ function begin(mode='live'){
  status='stopped';paused=false;sampleIndex=0;lastTick=Date.now();
  if(mode==='demo'){addSample();sampleTimer=setInterval(()=>{if(!paused&&sampleIndex<questions.length&&Date.now()-lastTick>=db.settings.gap*1000){addSample();lastTick=Date.now();}updateStatus();},250);}
  show('chat');
- if(db.settings.localTranslate&&navigator.userActivation?.isActive)void enableTranslation();
+ if(db.settings.localTranslate&&translator.mode==='native'&&navigator.userActivation?.isActive)void enableTranslation();
 }
 function addSample(){const q=questions[sampleIndex++];if(!q)return;session.messages.push({id:id(),type:'peer',text:q[0],translation:q[1],lang:'zh-Hans',other:'vi',translationSource:'sample'});if(page==='chat')redrawLog();autoSave();}
 function autoSave(){if(session&&db.settings.remember&&saveSession(db,session))persist();}
@@ -154,7 +193,7 @@ function stopSpeech(){micRequest++;if(recognizer){recognizer.stop();recognizer=n
 function endChat(){stopSpeech();clearInterval(sampleTimer);sampleTimer=null;try{speechSynthesis.cancel();}catch{}autoSave();session=null;}
 function micGuide(code=status){
  const details={
-  'policy-blocked':'Trang xem trước đang bị trình duyệt chặn sử dụng microphone.',
+  'policy-blocked':'Trang này bị giới hạn bởi chính sách microphone của trình duyệt hoặc trang chủ chứa khung xem trước. App không thể tự cấp quyền.',
   'not-allowed':'Trình duyệt hoặc hệ điều hành chưa cấp quyền microphone.',
   'audio-capture':'Không tìm thấy thiết bị thu âm đang hoạt động.',
   'device-busy':'Microphone có thể đang bị ứng dụng khác sử dụng hoặc hệ điều hành từ chối.',
@@ -163,7 +202,7 @@ function micGuide(code=status){
   'insecure':'Trang phải chạy qua HTTPS hoặc localhost.',
   'network':'Không kết nối được dịch vụ nhận diện của trình duyệt.'
  };
- dialog('Kiểm tra microphone','<div class="mic-guide"><p>'+esc(details[code]||'Hãy kiểm tra microphone và quyền truy cập.')+'</p><ol><li>Mở trang trực tiếp trong Chrome, không chỉ trong khung xem trước. <a href="'+esc(location.origin+'/review?mic=1')+'" target="_blank" rel="noopener">Mở trang Chrome</a></li><li>Nhấn biểu tượng cài đặt trang bên trái thanh địa chỉ → Microphone → Cho phép nếu bạn đồng ý. Nếu bị chính sách quản lý thiết bị chặn, cần người quản lý cấp quyền.</li><li>Kiểm tra thiết bị đầu vào trong cài đặt âm thanh và quyền microphone của Chrome.</li><li>Bật loa ngoài của cuộc gọi, đặt gần microphone và chọn đúng ngôn ngữ đối phương.</li></ol><p class="meta">Loa ngoài phát âm thanh, microphone thu lại âm thanh đó. App không truy cập âm thanh nội bộ hay ghi âm cuộc gọi.</p></div>',()=>{},'Đã hiểu');
+ dialog('Kiểm tra microphone','<div class="mic-guide"><p>'+esc(details[code]||'Hãy kiểm tra microphone và quyền truy cập.')+'</p><ol><li>Mở trang trực tiếp trong Chrome, không chỉ trong khung xem trước. <a href="'+esc(independentUrl)+'" target="_blank" rel="noopener">Mở bản Web độc lập</a><br><small>'+esc(independentUrl)+'</small></li><li>Nhấn biểu tượng cài đặt trang bên trái thanh địa chỉ → Microphone → Cho phép nếu bạn đồng ý. Nếu bị chính sách quản lý thiết bị chặn, cần người quản lý cấp quyền.</li><li>Kiểm tra thiết bị đầu vào trong cài đặt âm thanh và quyền microphone của Chrome.</li><li>Bật loa ngoài của cuộc gọi, đặt gần microphone và chọn đúng ngôn ngữ đối phương.</li></ol><p class="meta">Loa ngoài phát âm thanh, microphone thu lại âm thanh đó. App không truy cập âm thanh nội bộ hay ghi âm cuộc gọi.</p></div>',()=>{},'Đã hiểu');
 }
 function consentSpeech(){
  if(!session||session.mode!=='live')return;
@@ -199,7 +238,7 @@ function updateStatus(){const label=$('#speechStatus'),control=$('#micControl'),
  const help=$('#speechHelp');
  if(help&&session.mode==='live'){
    const error=['policy-blocked','insecure','not-allowed','service-not-allowed','audio-capture','device-busy','unsupported','network','error'].includes(status);
-   const next=error?'Không nhận được âm thanh. <button type="button" data-action="mic-help">Kiểm tra quyền microphone</button>':'Âm thanh từ loa ngoài → microphone.';
+   const next=status==='policy-blocked'?'Micro bị chặn trong trang này. <a href="'+independentUrl+'" target="_blank" rel="noopener">Mở bản Web độc lập</a>':error?'Không nhận được âm thanh. <button type="button" data-action="mic-help">Kiểm tra quyền microphone</button>':'Âm thanh từ loa ngoài → microphone.';
    if(help.dataset.value!==next){help.innerHTML=next;help.dataset.value=next;}
  }
 }
@@ -242,6 +281,8 @@ document.addEventListener('click',e=>{
  case 'save-chat':manualSave();break;
  case 'mic-help':micGuide();break;
  case 'enable-translation':void enableTranslation();break;
+ case 'offline-download':offlineDownload();break;
+ case 'cancel-offline':translator.cancelOffline();updateTranslationBar();break;
  case 'new-list':listDialog();break;case 'edit-list':if(l)listDialog(l);break;case 'list':currentList=v;show('dictionary');break;
  case 'delete-list':if(l)confirmDelete('Xóa '+l.name+'?',()=>{db.lists=db.lists.filter(x=>x.id!==l.id);currentList=null;persist();show('dictionary');});break;
  case 'new-word':if(l)wordDialog(l);break;case 'edit-word':if(w)wordDialog(l,w);break;

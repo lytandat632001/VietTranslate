@@ -45,6 +45,14 @@ Chạy `flutter run -d chrome --dart-define-from-file=firebase.local.json` hoặ
 - Blue: gợi ý theo quy tắc và một số mẫu Việt–Trung khớp theo câu vừa gửi; không phải AI tổng quát. Dịch văn bản trên Chrome qua Translator API khi người dùng bật tính năng, tải gói ngôn ngữ nếu cần. Hỗ trợ theo khả năng thiết bị; Trung giản thể dùng mã zh, phồn thể zh-Hant. Tự động dịch theo cả hai chiều khi sẵn sàng, kể cả khi tắt Blue; không dùng API đám mây thay thế. Chưa tích hợp AI tinh chỉnh tổng quát, tự nhận diện ngôn ngữ, micro/dịch native hoặc Firestore. Không có đồng bộ dữ liệu giữa thiết bị.
 - Bản xem thử Web độc lập trong `review/`, không phải bản build Flutter và không đăng nhập. Dữ liệu lưu trong localStorage của trình duyệt. Nếu khung xem trước không cho phép truy cập microphone, mở trực tiếp trang HTTPS trong trình duyệt và kiểm tra quyền; không vượt qua chính sách của thiết bị. Không phải mọi trình duyệt hoặc thiết bị đều hỗ trợ Translator. Chạy kiểm thử với `node review/check.cjs`, `dart tool/check_data.dart`, `dart tool/check_draft.dart`. Chạy Flutter đầy đủ theo phần "Chạy thử".
 
+## Web độc lập và bộ dịch dự phòng
+
+- Bản Web xem thử độc lập được đưa lên GitHub Pages tại https://lytandat632001.github.io/VietTranslate/review/ qua workflow Deploy Web. App Flutter vẫn nằm ở đường dẫn gốc. Dữ liệu đã lưu ở origin cũ không tự chuyển sang GitHub Pages.
+- Microphone chỉ hoạt động khi trang, trình duyệt và hệ điều hành cho phép. Nếu khung xem trước chặn, mở bản Web độc lập trong trình duyệt trực tiếp; không bỏ qua quyền hoặc chính sách quản lý thiết bị.
+- Nếu Chrome Translator không hỗ trợ, bản Web có lựa chọn tải M2M100 (Meta, MIT; bản ONNX Xenova, q8) qua Transformers.js 3.8.1 và OpenCC-js 1.0.5 cho hai kiểu chữ Trung Quốc. Một mô hình dùng cả sáu ngôn ngữ, các chiều dịch không cần API có phí. Tải model khoảng 650–700 MB lần đầu; người dùng phải xác nhận. Mô hình chạy bằng WebAssembly trong Web Worker, câu chat không gửi đến dịch vụ dịch từ xa. Dùng bộ nhớ đệm trình duyệt nếu được hỗ trợ.
+- Tài liệu: https://huggingface.co/facebook/m2m100_418M ; https://huggingface.co/Xenova/m2m100_418M ; https://huggingface.co/docs/transformers.js/v3.8.1/en/installation ; https://github.com/nk2028/opencc-js.
+- Chưa bảo đảm đủ RAM/dung lượng hoặc tải được mô hình trên mọi thiết bị. Gói fallback chỉ có trong bản Web độc lập hiện tại; Flutter vẫn sử dụng adapter Chrome, chưa có tích hợp native. Chạy `node review/check.cjs` để kiểm tra giao thức worker, hàng đợi, hủy và xử lý lỗi bằng mock. Bản Web tự chạy thử infer một câu mẫu khi model được tải thật.
+
 ## Mốc tiếp theo
 
 Đo thử VAD và nhận diện giọng nói đa ngôn ngữ trên thiết bị thật, thử dịch Việt–Trung offline. Lời nói hợp lệ luôn ở trái, câu nhập ở phải. Dịch ngay khi có kết quả, chốt nhóm sau 10 giây im lặng. Khi bật Blue chỉ xử lý câu vừa gửi, giữ nguyên câu gốc và hiển thị đề xuất riêng. Khi tắt Blue vẫn dịch nguyên ý. Không tự phát âm. Lưu lịch sử và đồng bộ cần sự đồng ý riêng.

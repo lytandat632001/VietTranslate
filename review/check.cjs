@@ -29,3 +29,33 @@ const {microphoneContext,requestMicrophone}=require('./mic.js');
  assert.equal(await requestMicrophone({mediaDevices:{getUserMedia:async()=>{throw {name:'NotReadableError'}}}},{},true),'device-busy');
  console.log('Translator adapter mock: directions, progress, unsupported and cache passed; microphone diagnosis and cleanup passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
+const {OfflineTranslator,TranslationManager}=require('./offline-translator.js');
+(async()=>{
+ let workers=[];
+ class MockWorker{
+  constructor(){this.sent=[];this.terminated=false;workers.push(this);}
+  postMessage(x){this.sent.push(x);}
+  terminate(){this.terminated=true;}
+  receive(data){this.onmessage({data});}
+ }
+ const offline=new OfflineTranslator({makeWorker:()=>new MockWorker()});
+ const manager=new TranslationManager({native:new LocalTranslator({api:null}),offline});
+ assert.equal(manager.state('vi','zh-Hans'),'unsupported');
+ const load=manager.prepareOffline();const w=workers[0];assert.equal(w.sent[0].type,'load');
+ w.receive({type:'progress',loaded:12345678});assert.equal(offline.loaded,12345678);
+ const first=manager.translate('vi','zh-Hans','first',{key:'same'});
+ const second=manager.translate('vi','zh-Hans','new',{key:'same'});
+ assert.equal((await first).state,'superseded');
+ w.receive({type:'ready'});assert.equal(await load,true);assert.equal(w.sent.at(-1).text,'new');
+ const old=manager.translate('zh-Hans','vi','old',{key:'incoming'});
+ const newest=manager.translate('zh-Hans','vi','newest',{key:'incoming'});
+ assert.equal((await old).state,'superseded');
+ const outgoing=manager.translate('vi','ko','outgoing',{key:'out',priority:true});
+ w.receive({type:'result',id:w.sent.at(-1).id,text:'mock output'});
+ assert.equal((await second).text,'mock output');
+ assert.equal(w.sent.at(-1).text,'outgoing');w.receive({type:'result',id:w.sent.at(-1).id,text:'mock 2'});assert.equal((await outgoing).state,'ready');
+ assert.equal(w.sent.at(-1).text,'newest');w.receive({type:'result',id:w.sent.at(-1).id,text:'mock 3'});assert.equal((await newest).text,'mock 3');
+ manager.cancelOffline();assert(w.terminated);assert.equal(manager.mode,'native');
+ const retry=manager.prepareOffline();workers[1].receive({type:'load-error',code:'model-error'});assert.equal(await retry,false);assert.equal(offline.status,'model-error');
+ console.log('Offline translation worker mock: explicit loading, scheduling, latest revision, cancel and error passed.');
+})().catch(e=>{console.error(e);process.exitCode=1});
