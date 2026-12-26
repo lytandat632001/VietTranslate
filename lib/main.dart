@@ -61,7 +61,10 @@ class _AppState extends State<VietTranslate> {
             : ThemeMode.light,
         locale: languages[language] ?? languages['vi'],
         supportedLocales: languages.values,
-        localizationsDelegates: Strings.localizationsDelegates,
+        localizationsDelegates: const [
+          Strings.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
       );
     },
   );

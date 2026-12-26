@@ -36,7 +36,10 @@ void main() {
             child: MaterialApp(
               locale: locale,
               supportedLocales: languages.values,
-              localizationsDelegates: Strings.localizationsDelegates,
+              localizationsDelegates: const [
+                Strings.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
               home: Workspace(logout: () async {}),
             ),
           ),
