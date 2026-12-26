@@ -26,5 +26,16 @@
   "saved": "已保存",
   "draft": "撰写回复",
   "localOnly": "仅限本次会话",
-  "translateText": "文本翻译"
+  "translateText": "文本翻译",
+  "sample": "示例对话",
+  "suggest": "AI 建议",
+  "appearance": "外观",
+  "light": "浅色",
+  "system": "系统",
+  "sound": "翻译与声音",
+  "gap": "静音间隔",
+  "speed": "语速",
+  "privacy": "隐私",
+  "remember": "保留本次记录",
+  "listen": "朗读"
 }

@@ -12,7 +12,12 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final account = await Account.open();
   final prefs = await SharedPreferences.getInstance();
-  runApp(ProviderScope(child: VietTranslate(account, prefs)));
+  runApp(
+    ProviderScope(
+      overrides: [darkProvider.overrideWith((ref) => prefs.getBool("dark"))],
+      child: VietTranslate(account, prefs),
+    ),
+  );
 }
 
 class VietTranslate extends StatefulWidget {
@@ -42,7 +47,7 @@ class _AppState extends State<VietTranslate> {
           ref.watch(languageProvider) ??
           widget.prefs.getString('locale') ??
           'vi';
-      final dark = ref.watch(darkProvider) ?? widget.prefs.getBool('dark');
+      final dark = ref.watch(darkProvider);
       return MaterialApp.router(
         routerConfig: router,
         debugShowCheckedModeBanner: false,

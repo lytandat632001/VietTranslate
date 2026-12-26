@@ -64,7 +64,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     initial = value;
     chat = true;
   });
-  bool blue = false;
+  bool blue = true, remember = false;
+  double gap = 10, rate = 1;
+  final history = <String>[];
   String source = 'auto', target = 'vi', query = '';
   @override
   Widget build(BuildContext context) {
@@ -91,6 +93,11 @@ class _WorkspaceState extends ConsumerState<Workspace> {
         },
         child: Chat(
           initial: initial,
+          blue: blue,
+          rate: rate,
+          onSend: (v) {
+            if (remember) history.insert(0, v);
+          },
           pair: "${names[source] ?? t.auto}  →  ${names[target]}",
           mine: names.keys.toList().indexOf(target),
           other: names.keys.toList().indexOf(source),
@@ -175,10 +182,14 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           Card(
             child: SwitchListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-              secondary: Icon(
-                Icons.auto_awesome_outlined,
-                color: theme.colorScheme.primary,
-                size: 19,
+              secondary: CircleAvatar(
+                radius: 17,
+                backgroundColor: theme.colorScheme.secondaryContainer,
+                child: Icon(
+                  Icons.auto_awesome_outlined,
+                  color: theme.colorScheme.primary,
+                  size: 17,
+                ),
               ),
               title: Text(
                 'Blue AI',
@@ -258,7 +269,15 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           Text(t.unavailable),
         ],
       ),
-      1 => Center(child: Text(t.empty)),
+      1 =>
+        history.isEmpty
+            ? Center(child: Text(t.empty))
+            : Column(
+                children: [
+                  Text(t.localOnly),
+                  for (final v in history) ListTile(title: SelectableText(v)),
+                ],
+              ),
       2 => Column(
         children: [
           TextFormField(
@@ -306,31 +325,96 @@ class _WorkspaceState extends ConsumerState<Workspace> {
             Text(t.empty),
         ],
       ),
-      _ => Card(
-        child: Column(
-          children: [
-            ListTile(
-              title: Text(t.language),
-              subtitle: const Align(
-                alignment: Alignment.centerLeft,
-                child: LocaleMenu(),
-              ),
+      _ => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          section(t.appearance),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  title: Text(t.appearance),
+                  trailing: DropdownButton<int>(
+                    value: switch (ref.watch(darkProvider)) {
+                      null => 0,
+                      false => 1,
+                      true => 2,
+                    },
+                    items: [
+                      for (final (i, v) in [t.system, t.light, t.dark].indexed)
+                        DropdownMenuItem(value: i, child: Text(v)),
+                    ],
+                    onChanged: (i) async {
+                      final v = i == 0 ? null : i == 2;
+                      ref.read(darkProvider.notifier).state = v;
+                      final prefs = await SharedPreferences.getInstance();
+                      if (v == null) {
+                        await prefs.remove('dark');
+                      } else {
+                        await prefs.setBool('dark', v);
+                      }
+                    },
+                  ),
+                ),
+                ListTile(
+                  title: Text(t.language),
+                  subtitle: const Align(
+                    alignment: Alignment.centerLeft,
+                    child: LocaleMenu(),
+                  ),
+                ),
+              ],
             ),
-            SwitchListTile(
-              title: Text(t.dark),
-              value: theme.brightness == Brightness.dark,
-              onChanged: (v) async {
-                ref.read(darkProvider.notifier).state = v;
-                (await SharedPreferences.getInstance()).setBool('dark', v);
-              },
+          ),
+          section(t.sound),
+          control(
+            t.gap,
+            '${gap.round()} s',
+            gap,
+            2,
+            20,
+            18,
+            (v) => setState(() => gap = v),
+          ),
+          const SizedBox(height: 10),
+          control(
+            t.speed,
+            '${rate.toStringAsFixed(1)}×',
+            rate,
+            .5,
+            2,
+            15,
+            (v) => setState(() => rate = v),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: ListTile(
+              title: const Text('AI Provider'),
+              subtitle: Text(t.offline),
+              trailing: const Icon(Icons.cloud_off_outlined),
             ),
-            ListTile(
-              leading: const Icon(Icons.logout),
-              title: Text(t.logout),
-              onTap: widget.logout,
+          ),
+          section(t.privacy),
+          Card(
+            child: SwitchListTile(
+              title: Text(t.remember),
+              value: remember,
+              onChanged: (v) => setState(() {
+                remember = v;
+                if (!v) history.clear();
+              }),
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(t.localOnly, style: theme.textTheme.bodySmall),
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: Text(t.logout),
+            onTap: widget.logout,
+          ),
+        ],
       ),
     };
     return Scaffold(
@@ -369,7 +453,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   children: [
                     for (int i = 0; i < 4; i++)
                       Expanded(
-                        flex: 1,
+                        flex: i == tab ? 2 : 1,
                         child: TextButton(
                           style: TextButton.styleFrom(
                             minimumSize: const Size(48, 48),
@@ -381,7 +465,20 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                           onPressed: () => setState(() => tab = i),
                           child: Tooltip(
                             message: titles[i],
-                            child: Icon(icons[i], size: 22),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(icons[i], size: 18),
+                                if (i == tab)
+                                  Flexible(
+                                    child: Text(
+                                      " ${titles[i]}",
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -395,6 +492,54 @@ class _WorkspaceState extends ConsumerState<Workspace> {
     );
   }
 
+  Widget section(String label) => Padding(
+    padding: const EdgeInsets.only(top: 14, bottom: 12),
+    child: Text(
+      label,
+      style: Theme.of(
+        context,
+      ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+    ),
+  );
+  Widget control(
+    String label,
+    String unit,
+    double value,
+    double min,
+    double max,
+    int divisions,
+    ValueChanged<double> change,
+  ) => Card(
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 2),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              Text(label),
+              Text(
+                unit,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.primary,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          Slider(
+            value: value,
+            min: min,
+            max: max,
+            divisions: divisions,
+            label: unit,
+            onChanged: change,
+          ),
+        ],
+      ),
+    ),
+  );
   Widget picker(
     String label,
     String value,

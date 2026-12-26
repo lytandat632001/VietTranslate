@@ -26,5 +26,16 @@
   "saved": "Saved",
   "draft": "Draft a reply",
   "localOnly": "This session only",
-  "translateText": "Translate text"
+  "translateText": "Translate text",
+  "sample": "Example chat",
+  "suggest": "AI suggestion",
+  "appearance": "Appearance",
+  "light": "Light",
+  "system": "System",
+  "sound": "Speech and audio",
+  "gap": "Silence between messages",
+  "speed": "Speech rate",
+  "privacy": "Privacy",
+  "remember": "Keep session history",
+  "listen": "Listen"
 }

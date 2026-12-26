@@ -1,3 +1,5 @@
+import 'example.dart';
+import 'voice.dart' if (dart.library.js_interop) 'voice_web.dart';
 import 'phrases.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/strings.dart';
@@ -6,12 +8,18 @@ class Chat extends StatefulWidget {
   const Chat({
     super.key,
     required this.initial,
+    required this.blue,
+    required this.rate,
+    required this.onSend,
     required this.pair,
     required this.mine,
     required this.other,
     required this.onBack,
   });
   final String initial, pair;
+  final bool blue;
+  final double rate;
+  final ValueChanged<String> onSend;
   final int mine, other;
   final VoidCallback onBack;
   @override
@@ -19,10 +27,12 @@ class Chat extends StatefulWidget {
 }
 
 class _ChatState extends State<Chat> {
+  bool sample = false;
   late final draft = TextEditingController(text: widget.initial);
   final messages = <String>[];
   @override
   void dispose() {
+    stopVoice();
     draft.dispose();
     super.dispose();
   }
@@ -39,6 +49,9 @@ class _ChatState extends State<Chat> {
 
   void send() {
     if (draft.text.trim().isEmpty) return;
+    widget.onSend(draft.text);
+    stopVoice();
+    sample = false;
     setState(() => messages.insert(0, draft.text));
     draft.clear();
   }
@@ -53,9 +66,12 @@ class _ChatState extends State<Chat> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(t.live, style: Theme.of(context).textTheme.titleMedium),
             Text(
-              widget.pair,
+              sample ? t.sample : t.live,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              sample ? '中文 → Tiếng Việt' : widget.pair,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
@@ -63,75 +79,100 @@ class _ChatState extends State<Chat> {
           ],
         ),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                t.unavailable,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-            Expanded(
-              child: messages.isEmpty
-                  ? Center(
-                      child: TextButton.icon(
-                        icon: const Icon(Icons.chat_bubble_outline),
-                        label: Text(t.phrases),
-                        onPressed: pick,
-                      ),
-                    )
-                  : ListView.builder(
-                      reverse: true,
-                      itemCount: messages.length,
-                      itemBuilder: (_, i) => Align(
-                        alignment: Alignment.centerRight,
-                        child: Container(
-                          margin: const EdgeInsets.all(8),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: colors.primary,
-                            borderRadius: BorderRadius.circular(14),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: SafeArea(
+            child: Column(
+              children: [
+                Expanded(
+                  child: sample
+                      ? Example(rate: widget.rate, blue: widget.blue)
+                      : messages.isEmpty
+                      ? Center(
+                          child: TextButton.icon(
+                            icon: const Icon(Icons.chat_bubble_outline),
+                            label: Text(t.phrases),
+                            onPressed: pick,
                           ),
-                          child: SelectableText(
-                            messages[i],
-                            style: TextStyle(color: colors.onPrimary),
+                        )
+                      : ListView.builder(
+                          reverse: true,
+                          itemCount: messages.length,
+                          itemBuilder: (_, i) => Align(
+                            alignment: Alignment.centerRight,
+                            child: Container(
+                              margin: const EdgeInsets.all(8),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: colors.primary,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: SelectableText(
+                                messages[i],
+                                style: TextStyle(color: colors.onPrimary),
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.mic_off_outlined,
+                        color: colors.primary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(t.offline)),
+                      TextButton.icon(
+                        onPressed: () {
+                          stopVoice();
+                          setState(() => sample = !sample);
+                        },
+                        icon: Icon(
+                          sample ? Icons.close : Icons.forum_outlined,
+                          size: 17,
+                        ),
+                        label: Text(t.sample),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: t.phrases,
+                        onPressed: pick,
+                        icon: const Icon(Icons.add_circle_outline),
+                      ),
+                      Expanded(
+                        child: TextField(
+                          controller: draft,
+                          minLines: 1,
+                          maxLines: 4,
+                          decoration: InputDecoration(
+                            hintText: t.reply,
+                            filled: true,
+                            fillColor: colors.surface,
                           ),
                         ),
                       ),
-                    ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Row(
-                children: [
-                  IconButton(
-                    tooltip: t.phrases,
-                    onPressed: pick,
-                    icon: const Icon(Icons.add_circle_outline),
-                  ),
-                  Expanded(
-                    child: TextField(
-                      controller: draft,
-                      minLines: 1,
-                      maxLines: 4,
-                      decoration: InputDecoration(
-                        hintText: t.reply,
-                        filled: true,
-                        fillColor: colors.surface,
+                      IconButton.filled(
+                        tooltip: t.send,
+                        onPressed: send,
+                        icon: const Icon(Icons.send_rounded),
                       ),
-                    ),
+                    ],
                   ),
-                  IconButton.filled(
-                    tooltip: t.send,
-                    onPressed: send,
-                    icon: const Icon(Icons.send_rounded),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

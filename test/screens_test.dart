@@ -46,6 +46,12 @@ void main() {
       }
       await tester.tap(find.byType(FilledButton).first);
       await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.forum_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('你学汉语多久了？'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField), 'IP 192.168.1.1');
       await tester.tap(find.byIcon(Icons.send_rounded));
       await tester.pump();

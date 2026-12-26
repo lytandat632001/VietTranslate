@@ -26,5 +26,16 @@
   "saved": "已儲存",
   "draft": "撰寫回覆",
   "localOnly": "僅限本次對話",
-  "translateText": "文字翻譯"
+  "translateText": "文字翻譯",
+  "sample": "示範對話",
+  "suggest": "AI 建議",
+  "appearance": "外觀",
+  "light": "淺色",
+  "system": "系統",
+  "sound": "翻譯與聲音",
+  "gap": "靜音間隔",
+  "speed": "語速",
+  "privacy": "隱私",
+  "remember": "保留本次紀錄",
+  "listen": "朗讀"
 }

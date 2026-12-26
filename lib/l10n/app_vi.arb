@@ -26,5 +26,16 @@
   "saved": "Đã lưu",
   "draft": "Soạn câu trả lời",
   "localOnly": "Chỉ lưu trong phiên này",
-  "translateText": "Dịch văn bản"
+  "translateText": "Dịch văn bản",
+  "sample": "Hội thoại mẫu",
+  "suggest": "AI đề xuất",
+  "appearance": "Giao diện",
+  "light": "Sáng",
+  "system": "Hệ thống",
+  "sound": "Phiên dịch và âm thanh",
+  "gap": "Khoảng lặng tạo tin nhắn",
+  "speed": "Tốc độ phát âm",
+  "privacy": "Quyền riêng tư",
+  "remember": "Giữ lịch sử trong phiên",
+  "listen": "Nghe"
 }

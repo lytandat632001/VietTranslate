@@ -36,11 +36,23 @@ ThemeData appTheme(Brightness mode) {
         borderRadius: BorderRadius.circular(14),
       ),
     ),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: primary,
+      inactiveTrackColor: dark
+          ? const Color(0xff637b95)
+          : const Color(0xff768da4),
+      thumbColor: primary,
+      trackHeight: 5,
+      showValueIndicator: ShowValueIndicator.onDrag,
+    ),
     cardTheme: CardThemeData(
       color: colors.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: colors.outlineVariant.withValues(alpha: .55)),
+        borderRadius: BorderRadius.circular(18),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

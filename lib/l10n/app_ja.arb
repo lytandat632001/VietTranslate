@@ -26,5 +26,16 @@
   "saved": "保存済み",
   "draft": "返信を作成",
   "localOnly": "このセッションのみ",
-  "translateText": "テキスト翻訳"
+  "translateText": "テキスト翻訳",
+  "sample": "会話例",
+  "suggest": "AI 提案",
+  "appearance": "外観",
+  "light": "ライト",
+  "system": "システム",
+  "sound": "通訳と音声",
+  "gap": "無音時間",
+  "speed": "読み上げ速度",
+  "privacy": "プライバシー",
+  "remember": "セッション履歴",
+  "listen": "読み上げ"
 }

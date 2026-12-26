@@ -26,5 +26,16 @@
   "saved": "저장됨",
   "draft": "답장 작성",
   "localOnly": "현재 세션에서만 유지",
-  "translateText": "텍스트 번역"
+  "translateText": "텍스트 번역",
+  "sample": "대화 예시",
+  "suggest": "AI 제안",
+  "appearance": "화면",
+  "light": "라이트",
+  "system": "시스템",
+  "sound": "통역 및 오디오",
+  "gap": "무음 간격",
+  "speed": "읽기 속도",
+  "privacy": "개인정보",
+  "remember": "세션 기록",
+  "listen": "듣기"
 }
