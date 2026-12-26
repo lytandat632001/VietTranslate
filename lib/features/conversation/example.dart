@@ -14,47 +14,6 @@ const _questions = [
   (0, '你想练习什么？', 'Bạn muốn luyện tập gì?', ''),
   (0, '我们明天再练习吧。', 'Ngày mai chúng ta luyện tiếp nhé.', ''),
 ];
-const _replies = [
-  (
-    2,
-    'Tôi đã học tiếng Trung được một năm.',
-    '我学汉语一年了。',
-    'Wǒ xué Hànyǔ yì nián le.',
-  ),
-  (
-    2,
-    'Tôi thấy hơi khó, đặc biệt là phát âm.',
-    '我觉得有点难，特别是发音。',
-    'Wǒ juéde yǒudiǎn nán, tèbié shì fāyīn.',
-  ),
-  (
-    2,
-    'Bạn có thể nói chậm hơn một chút được không?',
-    '可以说慢一点吗？',
-    'Kěyǐ shuō màn yìdiǎn ma?',
-  ),
-  (
-    2,
-    'Bạn có thể nhắc lại được không?',
-    '可以再说一遍吗？',
-    'Kěyǐ zài shuō yí biàn ma?',
-  ),
-  (2, 'Vui lòng đợi tôi một chút.', '请稍等一下。', 'Qǐng shāo děng yíxià.'),
-  (2, 'Cảm ơn bạn đã giúp tôi!', '谢谢你的帮助！', 'Xièxie nǐ de bāngzhù!'),
-];
-
-final _patterns = [
-  RegExp(
-    r'^(?:tôi|mình) (?:đã )?học tiếng trung (?:được )?(?:1|một) năm(?: rồi)?$',
-  ),
-  RegExp(r'^(?:tôi thấy )?hơi khó, (?:nhất là|đặc biệt là) phát âm$'),
-  RegExp(
-    r'^(?:bạn )?(?:có thể )?nói chậm(?: hơn)? (?:một |1 )?chút(?: được không| nhé| nha)?$',
-  ),
-  RegExp(r'^(?:bạn )?(?:có thể )?(?:nói|nhắc) lại(?: được không| nhé| nha)?$'),
-  RegExp(r'^(?:vui lòng |bạn )?(?:đợi|chờ) tôi (?:một |1 )?chút(?: nhé)?$'),
-  RegExp(r'^cảm ơn bạn đã giúp tôi$'),
-];
 
 class Example extends StatefulWidget {
   const Example({
@@ -108,13 +67,10 @@ class _ExampleState extends State<Example> {
   void send() {
     final raw = draft.text;
     if (raw.trim().isEmpty) return;
-    final v = cleanDraft(raw);
-    final key = v.toLowerCase().replaceFirst(RegExp(r'[.!?]+$'), '');
-    final index = _patterns.indexWhere((r) => r.hasMatch(key));
     setState(() {
       turns.insert(0, (1, raw, '', ''));
       if (widget.blue) {
-        turns.insert(0, index < 0 ? (2, v, '', '') : _replies[index]);
+        turns.insert(0, suggestDraft(raw));
       }
     });
     draft.clear();

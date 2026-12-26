@@ -1,3 +1,4 @@
+import 'clean_draft.dart';
 import 'example.dart';
 import 'voice.dart' if (dart.library.js_interop) 'voice_web.dart';
 import 'phrases.dart';
@@ -96,17 +97,54 @@ class _ChatState extends State<Chat> {
                           itemCount: messages.length,
                           itemBuilder: (_, i) => Align(
                             alignment: Alignment.centerRight,
-                            child: Container(
-                              margin: const EdgeInsets.all(8),
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: colors.primary,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: SelectableText(
-                                messages[i],
-                                style: TextStyle(color: colors.onPrimary),
-                              ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Container(
+                                  margin: const EdgeInsets.all(8),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: colors.primary,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: SelectableText(
+                                    messages[i],
+                                    style: TextStyle(color: colors.onPrimary),
+                                  ),
+                                ),
+
+                                if (widget.blue && widget.mine == 0)
+                                  Container(
+                                    margin: const EdgeInsets.fromLTRB(
+                                      36,
+                                      0,
+                                      8,
+                                      8,
+                                    ),
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(
+                                      color: colors.secondaryContainer,
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '✧ Blue · ${t.demoBlue}',
+                                          style: TextStyle(
+                                            color: colors.primary,
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                        SelectableText(
+                                          suggestDraft(messages[i]).$2,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                         ),
