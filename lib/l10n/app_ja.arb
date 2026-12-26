@@ -37,5 +37,11 @@
   "speed": "読み上げ速度",
   "privacy": "プライバシー",
   "remember": "セッション履歴",
-  "listen": "読み上げ"
+  "listen": "読み上げ",
+  "sim": "聞き取り・デモ",
+  "pauseDemo": "一時停止",
+  "resumeDemo": "再開",
+  "again": "再生",
+  "peer": "相手",
+  "demoBlue": "提案例"
 }

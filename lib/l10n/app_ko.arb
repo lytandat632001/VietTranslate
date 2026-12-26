@@ -37,5 +37,11 @@
   "speed": "읽기 속도",
   "privacy": "개인정보",
   "remember": "세션 기록",
-  "listen": "듣기"
+  "listen": "듣기",
+  "sim": "듣는 중 · 데모",
+  "pauseDemo": "일시 정지",
+  "resumeDemo": "계속",
+  "again": "다시 재생",
+  "peer": "상대방",
+  "demoBlue": "제안 예시"
 }

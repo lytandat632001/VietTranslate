@@ -1,3 +1,4 @@
+import 'features/conversation/example.dart';
 import 'features/conversation/phrases.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -148,6 +149,17 @@ class _GateState extends State<SessionGate> {
                       if (widget.account.auth == null) Text(t.setup),
                       if (failed || snapshot.hasError) Text(t.error),
                       const LocaleMenu(),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.forum_outlined),
+                        label: Text(t.sample),
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) =>
+                                const Example(rate: 1, blue: true, gap: 10),
+                          ),
+                        ),
+                      ),
                       TextButton.icon(
                         icon: const Icon(Icons.chat_bubble_outline),
                         label: Text(t.phrases),

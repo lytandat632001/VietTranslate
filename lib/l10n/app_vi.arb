@@ -37,5 +37,11 @@
   "speed": "Tốc độ phát âm",
   "privacy": "Quyền riêng tư",
   "remember": "Giữ lịch sử trong phiên",
-  "listen": "Nghe"
+  "listen": "Nghe",
+  "sim": "Đang nghe · Mô phỏng",
+  "pauseDemo": "Tạm dừng",
+  "resumeDemo": "Tiếp tục",
+  "again": "Phát lại",
+  "peer": "Đối phương",
+  "demoBlue": "Đề xuất mẫu"
 }

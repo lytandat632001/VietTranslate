@@ -37,5 +37,11 @@
   "speed": "Speech rate",
   "privacy": "Privacy",
   "remember": "Keep session history",
-  "listen": "Listen"
+  "listen": "Listen",
+  "sim": "Listening · Demo",
+  "pauseDemo": "Pause",
+  "resumeDemo": "Resume",
+  "again": "Replay",
+  "peer": "Speaker",
+  "demoBlue": "Sample suggestion"
 }

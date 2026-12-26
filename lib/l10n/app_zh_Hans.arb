@@ -37,5 +37,11 @@
   "speed": "语速",
   "privacy": "隐私",
   "remember": "保留本次记录",
-  "listen": "朗读"
+  "listen": "朗读",
+  "sim": "模拟聆听",
+  "pauseDemo": "暂停",
+  "resumeDemo": "继续",
+  "again": "重播",
+  "peer": "对方",
+  "demoBlue": "示例建议"
 }

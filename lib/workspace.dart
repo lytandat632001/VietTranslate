@@ -92,6 +92,7 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           if (!didPop) setState(() => chat = false);
         },
         child: Chat(
+          gap: gap.round(),
           initial: initial,
           blue: blue,
           rate: rate,

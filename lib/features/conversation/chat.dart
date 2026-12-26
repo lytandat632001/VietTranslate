@@ -10,6 +10,7 @@ class Chat extends StatefulWidget {
     required this.initial,
     required this.blue,
     required this.rate,
+    required this.gap,
     required this.onSend,
     required this.pair,
     required this.mine,
@@ -20,14 +21,13 @@ class Chat extends StatefulWidget {
   final bool blue;
   final double rate;
   final ValueChanged<String> onSend;
-  final int mine, other;
+  final int mine, other, gap;
   final VoidCallback onBack;
   @override
   State<Chat> createState() => _ChatState();
 }
 
 class _ChatState extends State<Chat> {
-  bool sample = false;
   late final draft = TextEditingController(text: widget.initial);
   final messages = <String>[];
   @override
@@ -51,7 +51,7 @@ class _ChatState extends State<Chat> {
     if (draft.text.trim().isEmpty) return;
     widget.onSend(draft.text);
     stopVoice();
-    sample = false;
+
     setState(() => messages.insert(0, draft.text));
     draft.clear();
   }
@@ -66,12 +66,9 @@ class _ChatState extends State<Chat> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            Text(t.live, style: Theme.of(context).textTheme.titleMedium),
             Text(
-              sample ? t.sample : t.live,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            Text(
-              sample ? '中文 → Tiếng Việt' : widget.pair,
+              widget.pair,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall,
@@ -86,9 +83,7 @@ class _ChatState extends State<Chat> {
             child: Column(
               children: [
                 Expanded(
-                  child: sample
-                      ? Example(rate: widget.rate, blue: widget.blue)
-                      : messages.isEmpty
+                  child: messages.isEmpty
                       ? Center(
                           child: TextButton.icon(
                             icon: const Icon(Icons.chat_bubble_outline),
@@ -130,12 +125,18 @@ class _ChatState extends State<Chat> {
                       TextButton.icon(
                         onPressed: () {
                           stopVoice();
-                          setState(() => sample = !sample);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) => Example(
+                                rate: widget.rate,
+                                blue: widget.blue,
+                                gap: widget.gap,
+                              ),
+                            ),
+                          );
                         },
-                        icon: Icon(
-                          sample ? Icons.close : Icons.forum_outlined,
-                          size: 17,
-                        ),
+                        icon: Icon(Icons.forum_outlined, size: 17),
                         label: Text(t.sample),
                       ),
                     ],
