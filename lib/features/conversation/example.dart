@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'phrases.dart';
+import 'clean_draft.dart';
 import '../../theme.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../l10n/strings.dart';
@@ -40,6 +41,19 @@ const _replies = [
   ),
   (2, 'Vui lòng đợi tôi một chút.', '请稍等一下。', 'Qǐng shāo děng yíxià.'),
   (2, 'Cảm ơn bạn đã giúp tôi!', '谢谢你的帮助！', 'Xièxie nǐ de bāngzhù!'),
+];
+
+final _patterns = [
+  RegExp(
+    r'^(?:tôi|mình) (?:đã )?học tiếng trung (?:được )?(?:1|một) năm(?: rồi)?$',
+  ),
+  RegExp(r'^(?:tôi thấy )?hơi khó, (?:nhất là|đặc biệt là) phát âm$'),
+  RegExp(
+    r'^(?:bạn )?(?:có thể )?nói chậm(?: hơn)? (?:một |1 )?chút(?: được không| nhé| nha)?$',
+  ),
+  RegExp(r'^(?:bạn )?(?:có thể )?(?:nói|nhắc) lại(?: được không| nhé| nha)?$'),
+  RegExp(r'^(?:vui lòng |bạn )?(?:đợi|chờ) tôi (?:một |1 )?chút(?: nhé)?$'),
+  RegExp(r'^cảm ơn bạn đã giúp tôi$'),
 ];
 
 class Example extends StatefulWidget {
@@ -94,27 +108,14 @@ class _ExampleState extends State<Example> {
   void send() {
     final raw = draft.text;
     if (raw.trim().isEmpty) return;
-    final v = raw.toLowerCase();
-    final index = v.contains('chậm')
-        ? 2
-        : v.contains('nhắc')
-        ? 3
-        : v.contains('đợi')
-        ? 4
-        : v.contains('cảm ơn')
-        ? 5
-        : v.contains('năm')
-        ? 0
-        : v.contains('khó')
-        ? 1
-        : next == 1
-        ? 0
-        : next == 2
-        ? 1
-        : 2;
+    final v = cleanDraft(raw);
+    final key = v.toLowerCase().replaceFirst(RegExp(r'[.!?]+$'), '');
+    final index = _patterns.indexWhere((r) => r.hasMatch(key));
     setState(() {
       turns.insert(0, (1, raw, '', ''));
-      if (widget.blue) turns.insert(0, _replies[index]);
+      if (widget.blue) {
+        turns.insert(0, index < 0 ? (2, v, '', '') : _replies[index]);
+      }
     });
     draft.clear();
   }
@@ -195,8 +196,13 @@ class _ExampleState extends State<Example> {
                         ),
                       ),
                       line(a, type == 0 ? 'zh-CN' : 'vi-VN'),
-                      if (type == 2) const Divider(height: 1),
-                      line(b, type == 0 ? 'vi-VN' : 'zh-CN'),
+                      if (b.isEmpty)
+                        Text(
+                          t.offline,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      if (type == 2 && b.isNotEmpty) const Divider(height: 1),
+                      if (b.isNotEmpty) line(b, type == 0 ? 'vi-VN' : 'zh-CN'),
                       if (p.isNotEmpty)
                         Text(
                           p,
