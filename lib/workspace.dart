@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/legacy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/strings.dart';
 import 'features/conversation/chat.dart';
+import 'features/storage/local_data.dart';
+import 'features/storage/panels.dart';
 
 const languages = {
   'vi': Locale('vi'),
@@ -41,7 +43,8 @@ class LocaleMenu extends ConsumerWidget {
 }
 
 class Workspace extends ConsumerStatefulWidget {
-  const Workspace({super.key, required this.logout});
+  const Workspace({super.key, required this.logout, this.storageScope});
+  final String? storageScope;
   final Future<void> Function() logout;
   @override
   ConsumerState<Workspace> createState() => _WorkspaceState();
@@ -49,25 +52,61 @@ class Workspace extends ConsumerStatefulWidget {
 
 class _WorkspaceState extends ConsumerState<Workspace> {
   int tab = 0;
-  bool chat = false, savedOnly = false;
-  final saved = <String>{};
-  final words = const [
-    'IP · Địa chỉ IP · IP 地址',
-    'Network cable · Dây mạng · 网线',
-    'Printer · Máy in · 打印机',
-    'Router · Bộ định tuyến · 路由器',
-    'Password · Mật khẩu · 密码',
-    'Server · Máy chủ · 服务器',
-  ];
+  bool chat = false, ready = false;
+  LocalData data = LocalData();
+  SharedPreferences? prefs;
+  String get storageKey => 'viet-data-v1-${widget.storageScope ?? 'preview'}';
   String initial = '';
+  SavedChat? session;
+  bool blue = true;
+  double gap = 10, rate = 1;
+  String source = 'auto', target = 'vi';
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (!mounted) return;
+      setState(() {
+        prefs = p;
+        data = LocalData.decode(p.getString(storageKey));
+        ready = true;
+      });
+    } catch (_) {
+      if (mounted) setState(() => ready = true);
+    }
+  }
+
+  Future<void> persist() async {
+    final ok =
+        await prefs
+            ?.setString(storageKey, data.encode())
+            .catchError((_) => false) ??
+        false;
+    if (!ok && mounted)
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(Strings.of(context)!.saveFailed)));
+  }
+
   void openChat([String value = '']) => setState(() {
     initial = value;
+    session = SavedChat(
+      id: localId(),
+      createdAt: DateTime.now(),
+      from: source,
+      to: target,
+    );
     chat = true;
   });
-  bool blue = true, remember = false;
-  double gap = 10, rate = 1;
-  final history = <String>[];
-  String source = 'auto', target = 'vi', query = '';
+  void changed() {
+    if (data.remember && session != null && data.saveChat(session!)) persist();
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Strings.of(context)!;
@@ -85,6 +124,8 @@ class _WorkspaceState extends ConsumerState<Workspace> {
       Icons.menu_book_outlined,
       Icons.settings_outlined,
     ];
+    if (!ready)
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     if (chat) {
       return PopScope(
         canPop: false,
@@ -96,8 +137,16 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           initial: initial,
           blue: blue,
           rate: rate,
-          onSend: (v) {
-            if (remember) history.insert(0, v);
+          conversation: session!,
+          lookup: data.lookup,
+          changed: changed,
+          save: () async {
+            if (!data.saveChat(session!)) return false;
+            try {
+              return await prefs?.setString(storageKey, data.encode()) ?? false;
+            } catch (_) {
+              return false;
+            }
           },
           pair: "${names[source] ?? t.auto}  →  ${names[target]}",
           mine: names.keys.toList().indexOf(target),
@@ -270,61 +319,12 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           Text(t.unavailable),
         ],
       ),
-      1 =>
-        history.isEmpty
-            ? Center(child: Text(t.empty))
-            : Column(
-                children: [
-                  Text(t.localOnly),
-                  for (final v in history) ListTile(title: SelectableText(v)),
-                ],
-              ),
-      2 => Column(
-        children: [
-          TextFormField(
-            initialValue: query,
-            decoration: InputDecoration(
-              labelText: t.search,
-              prefixIcon: const Icon(Icons.search),
-            ),
-            onChanged: (v) => setState(() => query = v),
-          ),
-          Wrap(
-            spacing: 10,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              FilterChip(
-                label: Text(t.saved),
-                selected: savedOnly,
-                onSelected: (v) => setState(() => savedOnly = v),
-              ),
-              Text(t.localOnly, style: theme.textTheme.bodySmall),
-            ],
-          ),
-          for (final word in words.where(
-            (w) =>
-                (!savedOnly || saved.contains(w)) &&
-                w.toLowerCase().contains(query.trim().toLowerCase()),
-          ))
-            ListTile(
-              title: SelectableText(word),
-              trailing: IconButton(
-                tooltip: t.saved,
-                isSelected: saved.contains(word),
-                selectedIcon: const Icon(Icons.bookmark),
-                icon: const Icon(Icons.bookmark_border),
-                onPressed: () => setState(() {
-                  if (!saved.add(word)) saved.remove(word);
-                }),
-              ),
-            ),
-          if (!words.any(
-            (w) =>
-                (!savedOnly || saved.contains(w)) &&
-                w.toLowerCase().contains(query.trim().toLowerCase()),
-          ))
-            Text(t.empty),
-        ],
+      1 => HistoryPanel(data: data, names: names, changed: persist),
+      2 => DictionaryPanel(
+        data: data,
+        names: names,
+        changed: persist,
+        rate: rate,
       ),
       _ => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -399,16 +399,16 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           Card(
             child: SwitchListTile(
               title: Text(t.remember),
-              value: remember,
-              onChanged: (v) => setState(() {
-                remember = v;
-                if (!v) history.clear();
-              }),
+              value: data.remember,
+              onChanged: (v) {
+                setState(() => data.remember = v);
+                persist();
+              },
             ),
           ),
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Text(t.localOnly, style: theme.textTheme.bodySmall),
+            child: Text(t.localStorageOnly, style: theme.textTheme.bodySmall),
           ),
           ListTile(
             leading: const Icon(Icons.logout),

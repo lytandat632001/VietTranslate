@@ -40,9 +40,10 @@ Chạy `flutter run -d chrome --dart-define-from-file=firebase.local.json` hoặ
 
 - Login Google qua Firebase, theo dõi phiên và đăng xuất. Chưa xác thực với dự án Firebase thực tế.
 - Giao diện sáu ngôn ngữ, ghi nhớ locale và chế độ màu. zh là dự phòng của Flutter, không có lựa chọn thứ bảy.
-- Trang chủ, chọn ngôn ngữ phiên, bốn tab, tra sáu thuật ngữ IT và đánh dấu trong phiên và nhập câu gốc trong RAM. Nếu bật lịch sử, câu đã gửi được giữ trong RAM đến khi tắt tùy chọn hoặc kết thúc phiên.
-- Segmenter và Transcript thuần Dart có kiểm thử. Các mốc phụ 60 giây và 500 ký tự là tham số thử nghiệm tại ranh giới phát ngôn.
-- Chưa nối luồng audio, dịch, Blue, tải mô hình, Drift và đồng bộ Firestore. Hội thoại mẫu Trung–Việt có nội dung cố định. Công tắc Blue hiện hoặc ẩn đề xuất mẫu. Loa chỉ đọc câu mẫu trên Web bằng giọng trình duyệt khi nhấn. Khoảng lặng trong cài đặt chỉ là lựa chọn thử nghiệm. Dịch văn bản mới hỗ trợ nhập. Có bốn mẫu câu ngoại tuyến trên màn hình đăng nhập và trong hội thoại. Không ghi âm và không gửi câu nhập ra bên ngoài.
+- Trang chủ và bốn tab. Từ điển cá nhân với danh sách theo cặp trong sáu ngôn ngữ, từ/ý nghĩa/phiên âm/ghi chú, thêm sửa xóa và tra cứu chính xác; lịch sử lưu theo phiên hội thoại, xem lại, tìm kiếm và xóa. SharedPreferences lưu dữ liệu văn bản theo UID trên thiết bị; tự động lưu lịch sử cần bật tùy chọn hoặc lưu thủ công.
+- Web: adapter nhận diện giọng nói qua SpeechRecognition của trình duyệt, có đồng ý trước khi kích hoạt và trạng thái lỗi/quyền. Hiển thị kết quả tạm và kết quả cuối; phân nhóm khoảng lặng mặc định 10 giây, gần đúng theo sự kiện nhận diện. Cần chọn ngôn ngữ nguồn. Không lưu âm thanh. Dịch dựa trên từ điển khi khớp nguyên văn. Tạm dừng nhận diện trước khi đọc TTS, khi chuyển trang hoặc mất trạng thái hoạt động.
+- Blue: gợi ý theo quy tắc và một số mẫu Việt–Trung khớp theo câu vừa gửi; không phải AI tổng quát. Chưa tích hợp dịch tự động, AI backend, tự nhận diện ngôn ngữ, micro native hoặc Firestore. Không có đồng bộ dữ liệu giữa thiết bị.
+- Bản xem thử Web độc lập trong `review/`, không phải bản build Flutter và không đăng nhập. Dữ liệu lưu trong localStorage của trình duyệt. Chạy kiểm thử với `node review/check.cjs`, `dart tool/check_data.dart`, `dart tool/check_draft.dart`. Chạy Flutter đầy đủ theo phần "Chạy thử".
 
 ## Mốc tiếp theo
 

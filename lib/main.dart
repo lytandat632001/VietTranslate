@@ -110,6 +110,7 @@ class _GateState extends State<SessionGate> {
         if (snapshot.hasData) {
           return Workspace(
             key: ValueKey(snapshot.data),
+            storageScope: snapshot.data,
             logout: widget.account.logout,
           );
         }
