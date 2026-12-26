@@ -80,5 +80,18 @@
   "translationOff": "Hãy bật dịch tự động.",
   "translationTitle": "Bản dịch",
   "micGuide": "Mở trang HTTPS trong Chrome, kiểm tra quyền microphone và thiết bị đầu vào, rồi bật loa ngoài. Chỉ lắng nghe khi người tham gia đã đồng ý.",
-  "micChecking": "Đang kiểm tra microphone…"
+  "micChecking": "Đang kiểm tra microphone…",
+  "blueUnavailable": "Blue · Thiết bị chưa hỗ trợ AI cục bộ",
+  "blueReady": "Blue · Qwen3 sẵn sàng",
+  "blueTesting": "Blue · Đang kiểm thử AI…",
+  "blueLoading": "Blue · Đang tải mô hình",
+  "blueOff": "Blue · Chưa tải AI, dùng dự phòng",
+  "blueFailed": "Blue · AI chưa khả dụng, dùng dự phòng",
+  "blueDownload": "Tải Blue AI",
+  "blueDownloadNotice": "Qwen3-1.7B cần khoảng 1 GB tải lần đầu, WebGPU và đủ RAM/dung lượng. Tải thư viện và mô hình công khai từ CDN, Hugging Face/GitHub; câu chat chỉ xử lý trên thiết bị. Không cần API Key hay phí tin nhắn. Hãy kiểm tra đề xuất trước khi nói.",
+  "blueStop": "Dừng AI",
+  "bluePending": "Đang tinh chỉnh trên thiết bị…",
+  "blueUnchanged": "Giữ nguyên câu",
+  "blueAiReading": "Phiên âm AI",
+  "blueProvider": "Qwen3 trên thiết bị; kích hoạt trong hội thoại Web."
 }

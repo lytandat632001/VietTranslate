@@ -36,7 +36,7 @@
   function makeSession(source,target,mode='live'){return {id:id(),source,target,mode,createdAt:new Date().toISOString(),messages:[]};}
   function saveSession(state,session){
     if(!session.messages.some(m=>m.text.trim()))return false;
-    const saved=JSON.parse(JSON.stringify({...session,messages:session.messages.map(m=>m.interim?{...m,text:m.finalText||'',translation:'',reading:'',interim:false}:m).filter(m=>m.text.trim())}));
+    const saved=JSON.parse(JSON.stringify({...session,messages:session.messages.map(m=>m.interim?{...m,text:m.finalText||'',translation:'',reading:'',interim:false}:m).filter(m=>m.text.trim()).map(m=>m.refinementSource==='pending'?{...m,refinementSource:m.lang==='vi'?'rule':'unchanged',refinementError:'AI chưa hoàn tất'}:m)}));
     if(!saved.messages.length)return false;
     state.sessions=[saved,...state.sessions.filter(s=>s.id!==saved.id)];return true;
   }

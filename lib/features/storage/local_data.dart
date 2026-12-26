@@ -63,9 +63,10 @@ class ChatEntry {
     this.interim = false,
     this.translation = '',
     this.reading = '',
+    this.refinementSource = '',
   });
   final String id, role;
-  String text, finalText, translation, reading;
+  String text, finalText, translation, reading, refinementSource;
   bool interim;
   factory ChatEntry.fromJson(Map<String, dynamic> j) => ChatEntry(
     id: j['id'] as String,
@@ -73,6 +74,7 @@ class ChatEntry {
     text: j['text'] as String,
     translation: j['translation'] as String? ?? '',
     reading: j['reading'] as String? ?? '',
+    refinementSource: j['refinementSource'] as String? ?? '',
   );
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -80,6 +82,7 @@ class ChatEntry {
     'text': text,
     'translation': translation,
     'reading': reading,
+    'refinementSource': refinementSource,
   };
 }
 
@@ -124,6 +127,9 @@ class SavedChat {
             text: m.interim ? m.finalText : m.text,
             translation: m.interim ? '' : m.translation,
             reading: m.interim ? '' : m.reading,
+            refinementSource: m.refinementSource == 'pending'
+                ? 'fallback'
+                : m.refinementSource,
           ),
     ],
   );

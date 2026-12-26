@@ -80,5 +80,18 @@
   "translationOff": "자동 번역을 켜세요.",
   "translationTitle": "번역",
   "micGuide": "Chrome에서 HTTPS 페이지를 열고 마이크 권한과 입력 기기를 확인한 후 스피커를 켜세요. 참여자의 동의를 얻으세요.",
-  "micChecking": "마이크 확인 중…"
+  "micChecking": "마이크 확인 중…",
+  "blueUnavailable": "Blue · 로컬 AI 미지원",
+  "blueReady": "Blue · Qwen3 준비 완료",
+  "blueTesting": "Blue · AI 테스트 중…",
+  "blueLoading": "Blue · 모델 로딩 중",
+  "blueOff": "Blue · AI 미로딩, 대체 방식 사용",
+  "blueFailed": "Blue · AI 사용 불가, 대체 방식 사용",
+  "blueDownload": "Blue AI 다운로드",
+  "blueDownloadNotice": "Qwen3-1.7B는 첫 다운로드 약 1GB, WebGPU 및 충분한 메모리·저장 공간이 필요합니다. 공개 모델과 라이브러리는 CDN, Hugging Face/GitHub에서 받고, 대화 문장은 기기에서 처리합니다. API 키나 메시지당 요금은 없습니다. 말하기 전에 제안을 확인하세요.",
+  "blueStop": "AI 중지",
+  "bluePending": "기기에서 문장 다듬는 중…",
+  "blueUnchanged": "원문 유지",
+  "blueAiReading": "AI 발음",
+  "blueProvider": "기기 내 Qwen3, 웹 대화에서 활성화."
 }

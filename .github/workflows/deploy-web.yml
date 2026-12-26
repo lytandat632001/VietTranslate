@@ -59,6 +59,8 @@ jobs:
           node review/check.cjs
           mkdir -p build/web/review
           cp review/index.html review/*.js review/review.css build/web/review/
+          mkdir -p build/web/blue-ai
+          cp web/blue-ai/*.js build/web/blue-ai/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

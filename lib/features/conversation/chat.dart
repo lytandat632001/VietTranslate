@@ -1,4 +1,7 @@
 import 'dart:async';
+import '../blue/blue_result.dart';
+import '../blue/local_blue.dart'
+    if (dart.library.js_interop) '../blue/local_blue_web.dart';
 import 'recognition.dart' if (dart.library.js_interop) 'recognition_web.dart';
 import 'domain/speech_groups.dart';
 import '../translation/translator.dart'
@@ -47,6 +50,7 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
   late final groups = SpeechGroups(Duration(seconds: widget.gap));
   final rec = Recognition();
   final translator = LocalTranslator();
+  final blueAi = LocalBlue();
   final _translationVersions = <String, int>{};
   final _translationTimers = <String, Timer>{};
   final _translationStates = <String, String>{};
@@ -84,6 +88,7 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
   }
 
   void requestTranslation(ChatEntry m, {bool immediate = false}) {
+    if (m.refinementSource == 'pending') return;
     _translationTimers.remove(m.id)?.cancel();
     final version = (_translationVersions[m.id] ?? 0) + 1;
     _translationVersions[m.id] = version;
@@ -177,6 +182,7 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
     ticker?.cancel();
     for (final timer in _translationTimers.values) timer.cancel();
     translator.dispose();
+    blueAi.dispose();
     _micAttempt++;
     rec.stop();
     stopVoice();
@@ -325,9 +331,79 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
     );
   }
 
+  String blueLabel(Strings t) {
+    if (!blueAi.supported) return t.blueUnavailable;
+    return switch (blueAi.status) {
+      'ready' => t.blueReady,
+      'loading' =>
+        blueAi.phase == 'testing'
+            ? t.blueTesting
+            : '${t.blueLoading} ${(blueAi.progress * 100).round()}%',
+      'off' => t.blueOff,
+      _ => t.blueFailed,
+    };
+  }
+
+  Future<void> configureBlue() async {
+    if (['loading', 'ready'].contains(blueAi.status)) {
+      blueAi.cancel();
+      if (mounted) setState(() {});
+      return;
+    }
+    if (!blueAi.supported) return;
+    final t = Strings.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(t.blueDownload),
+        content: Text(t.blueDownloadNotice),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(t.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(t.blueDownload),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await blueAi.prepare(() {
+      if (mounted) setState(() {});
+    });
+    if (mounted) setState(() {});
+  }
+
+  Future<void> suggestWithBlue(ChatEntry message, String raw) async {
+    final BlueResult result = await blueAi.suggest(raw, target, source);
+    if (!mounted ||
+        !messages.contains(message) ||
+        message.refinementSource != 'pending')
+      return;
+    setState(() {
+      if (result.ready) {
+        message.text = result.refined;
+        final dictionary = widget.lookup(target, source, result.refined);
+        message.translation = dictionary ?? result.translation;
+        message.reading = dictionary == null ? result.reading : '';
+        message.refinementSource = 'ai';
+        _translationStates[message.id] = 'ready';
+      } else {
+        message.refinementSource = 'fallback';
+        if (message.translation.isEmpty)
+          requestTranslation(message, immediate: true);
+      }
+    });
+    widget.changed();
+  }
+
   void send() {
     if (draft.text.trim().isEmpty) return;
     final raw = draft.text;
+    final useAi = widget.blue && blueAi.status == 'ready' && source != 'auto';
+    late ChatEntry proposal;
     setState(() {
       messages.add(ChatEntry(id: localId(), role: 'user', text: raw));
       final suggestion = widget.blue && widget.mine == 0
@@ -336,22 +412,30 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
       final refined = suggestion.$2;
       final dictionary = widget.lookup(target, source, refined);
       final sample = source == 'zh-Hans' ? suggestion.$3 : '';
-      final m = ChatEntry(
+      proposal = ChatEntry(
         id: localId(),
-        role: widget.blue && widget.mine == 0 ? 'blue' : 'translated',
+        role: widget.blue ? 'blue' : 'translated',
         text: refined,
         translation: dictionary ?? sample,
         reading: dictionary == null && sample.isNotEmpty ? suggestion.$4 : '',
+        refinementSource: useAi
+            ? 'pending'
+            : widget.blue
+            ? 'fallback'
+            : '',
       );
-      messages.add(m);
-      if (m.translation.isEmpty) requestTranslation(m, immediate: true);
+      messages.add(proposal);
+      if (!useAi && proposal.translation.isEmpty)
+        requestTranslation(proposal, immediate: true);
       draft.clear();
     });
     widget.changed();
+    if (useAi) unawaited(suggestWithBlue(proposal, raw));
   }
 
   Widget bubble(ChatEntry m, Strings t, ColorScheme colors) {
     final isUser = m.role == 'user', isPeer = m.role == 'peer';
+    final pending = m.refinementSource == 'pending';
     final foreground = isUser
         ? colors.onPrimary
         : isPeer
@@ -381,14 +465,25 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
                     ? t.peer
                     : m.role == 'translated'
                     ? t.translationTitle
-                    : '✧ Blue · ${t.demoBlue}',
+                    : pending
+                    ? '✧ Blue · ${t.bluePending}'
+                    : m.refinementSource == 'ai'
+                    ? '✧ Blue · ${t.suggest}'
+                    : widget.mine == 0
+                    ? '✧ Blue · ${t.demoBlue}'
+                    : '✧ Blue · ${t.blueUnchanged}',
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 12,
                   color: foreground,
                 ),
               ),
-            if (isUser)
+            if (pending)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(t.bluePending),
+              )
+            else if (isUser)
               SelectableText(m.text, style: TextStyle(color: foreground))
             else
               Row(
@@ -421,8 +516,8 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
                 t.micInterim,
                 style: TextStyle(color: foreground, fontSize: 12),
               ),
-            if (!isUser) const Divider(height: 8),
-            if (!isUser && m.translation.isEmpty)
+            if (!isUser && !pending) const Divider(height: 8),
+            if (!isUser && !pending && m.translation.isEmpty)
               Text(
                 translationLabel(
                   t,
@@ -430,7 +525,7 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
                 ),
                 style: TextStyle(color: foreground, fontSize: 12),
               ),
-            if (m.translation.isNotEmpty)
+            if (!pending && m.translation.isNotEmpty)
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -456,9 +551,11 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
                   ),
                 ],
               ),
-            if (m.reading.isNotEmpty)
+            if (!pending && m.reading.isNotEmpty)
               Text(
-                m.reading,
+                m.refinementSource == 'ai'
+                    ? '${m.reading} · ${t.blueAiReading}'
+                    : m.reading,
                 style: TextStyle(color: foreground, fontSize: 12),
               ),
           ],
@@ -533,6 +630,29 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
+                if (widget.blue)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            blueLabel(t),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                        if (blueAi.supported && source != 'auto')
+                          TextButton(
+                            onPressed: configureBlue,
+                            child: Text(
+                              ['loading', 'ready'].contains(blueAi.status)
+                                  ? t.blueStop
+                                  : t.blueDownload,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 Expanded(
                   child: messages.isEmpty
                       ? Center(

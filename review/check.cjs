@@ -81,3 +81,8 @@ for(const [input,expected] of [
 assert.equal(global.refine('nói chậm chút')[1],'可以说慢一点吗？');
 assert.equal(global.refine('tôi học tiếng Trung 3 năm rồi')[1],'');
 console.log('Blue: compiled Dart natural draft correction and isolation passed');
+const pendingHistory=v.makeSession('zh-Hans','vi');
+pendingHistory.messages.push({id:'blue-pending',type:'blue',lang:'vi',text:'Câu dự phòng.',refinementSource:'pending'});
+assert(v.saveSession(s,pendingHistory));assert.equal(s.sessions[0].messages[0].refinementSource,'rule');
+assert.equal(pendingHistory.messages[0].refinementSource,'pending');
+require('../web/blue-ai/check.cjs');

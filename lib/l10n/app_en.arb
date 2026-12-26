@@ -80,5 +80,18 @@
   "translationOff": "Enable automatic translation.",
   "translationTitle": "Translation",
   "micGuide": "Open the HTTPS page in Chrome, check microphone permission and input device, then turn on the speaker. Listen only with participants’ consent.",
-  "micChecking": "Checking microphone…"
+  "micChecking": "Checking microphone…",
+  "blueUnavailable": "Blue · Local AI unsupported",
+  "blueReady": "Blue · Qwen3 ready",
+  "blueTesting": "Blue · Testing AI…",
+  "blueLoading": "Blue · Loading model",
+  "blueOff": "Blue · AI not loaded, using fallback",
+  "blueFailed": "Blue · AI unavailable, using fallback",
+  "blueDownload": "Load Blue AI",
+  "blueDownloadNotice": "Qwen3-1.7B needs about 1 GB on first download, WebGPU and enough memory/storage. Public model/runtime files come from CDN, Hugging Face/GitHub; your text is processed on-device. No API key or per-message fee. Check suggestions before speaking.",
+  "blueStop": "Stop AI",
+  "bluePending": "Refining on-device…",
+  "blueUnchanged": "Original wording",
+  "blueAiReading": "AI pronunciation",
+  "blueProvider": "On-device Qwen3; enable in a Web conversation."
 }

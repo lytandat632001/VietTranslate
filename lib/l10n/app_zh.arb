@@ -80,5 +80,18 @@
   "translationOff": "请启用自动翻译。",
   "translationTitle": "译文",
   "micGuide": "在 Chrome 中打开 HTTPS 页面，检查麦克风权限和输入设备，再打开扬声器。请先取得参与者同意。",
-  "micChecking": "正在检查麦克风…"
+  "micChecking": "正在检查麦克风…",
+  "blueUnavailable": "Blue · 设备不支持本地AI",
+  "blueReady": "Blue · Qwen3已就绪",
+  "blueTesting": "Blue · 正在测试AI…",
+  "blueLoading": "Blue · 正在加载模型",
+  "blueOff": "Blue · 未加载AI，使用备用方案",
+  "blueFailed": "Blue · AI不可用，使用备用方案",
+  "blueDownload": "加载Blue AI",
+  "blueDownloadNotice": "Qwen3-1.7B首次下载约1 GB，需要WebGPU及足够的内存和存储空间。公开模型和运行库来自CDN、Hugging Face/GitHub；聊天内容仅在设备上处理。无需API密钥或按条付费。请在说出建议前检查。",
+  "blueStop": "停止AI",
+  "bluePending": "正在设备上润色…",
+  "blueUnchanged": "保留原句",
+  "blueAiReading": "AI注音",
+  "blueProvider": "设备端Qwen3，在网页版会话中启用。"
 }

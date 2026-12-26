@@ -446,7 +446,9 @@ class _HistoryPanelState extends State<HistoryPanel> {
                                   children: [
                                     Text(
                                       m.role == 'blue'
-                                          ? 'Blue'
+                                          ? m.refinementSource == 'ai'
+                                                ? 'Blue · ${t.suggest}'
+                                                : 'Blue · ${t.demoBlue}'
                                           : m.role == 'peer'
                                           ? t.peer
                                           : t.mine,

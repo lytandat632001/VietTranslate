@@ -248,18 +248,10 @@ class _WorkspaceState extends ConsumerState<Workspace> {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              subtitle: Text(
-                '${t.refine} · ${t.offline}',
-                style: theme.textTheme.bodySmall,
-              ),
+              subtitle: Text(t.refine, style: theme.textTheme.bodySmall),
               value: blue,
               onChanged: (v) {
                 setState(() => blue = v);
-                if (v) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text(t.unavailable)));
-                }
               },
             ),
           ),
@@ -390,9 +382,9 @@ class _WorkspaceState extends ConsumerState<Workspace> {
           const SizedBox(height: 10),
           Card(
             child: ListTile(
-              title: const Text('AI Provider'),
-              subtitle: Text(t.offline),
-              trailing: const Icon(Icons.cloud_off_outlined),
+              title: const Text('Blue AI · Qwen3'),
+              subtitle: Text(t.blueProvider),
+              trailing: const Icon(Icons.memory_outlined),
             ),
           ),
           section(t.privacy),

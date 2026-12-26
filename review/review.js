@@ -4,10 +4,64 @@ let storageOk=true;let browserStorage;try{browserStorage=localStorage;}catch{sto
 let micRequest=0;
 const translationTimers=new WeakMap(),translationVersions=new WeakMap();
 const independentUrl='https://lytandat632001.github.io/VietTranslate/review/';
+const blueModel=typeof LocalBlue==='function'?new LocalBlue({onChange:()=>updateBlueControls()}):null;
 const nativeTranslator=new LocalTranslator({onChange:()=>updateTranslationBar()});
 const offlineTranslator=new OfflineTranslator({onChange:()=>updateTranslationBar()});
 const translator=new TranslationManager({native:nativeTranslator,offline:offlineTranslator,onChange:()=>updateTranslationBar()});
 const translationNames={off:'Chưa bật dịch tự động',unsupported:'Trình duyệt chưa hỗ trợ dịch trên thiết bị',unavailable:'Cặp ngôn ngữ hoặc thiết bị chưa hỗ trợ',loading:'Đang tải mô hình dịch…',activation:'Cần nhấn bật dịch lại',error:'Lỗi dịch · thử lại',ready:'Dịch trên thiết bị đang sẵn sàng','too-long':'Văn bản quá dài','model-error':'Không tải hoặc chạy được mô hình dịch','storage':'Không đủ bộ nhớ lưu mô hình','timeout':'Quá thời gian tải hoặc xử lý',superseded:'Đang cập nhật bản dịch'};
+const blueErrors={unsupported:'Thiết bị/trình duyệt chưa hỗ trợ WebGPU',storage:'Không đủ bộ nhớ lưu mô hình','model-unavailable':'Không tìm thấy phiên bản mô hình phù hợp','model-error':'Không tải hoặc chạy được Qwen',timeout:'Quá thời gian tải hoặc xử lý','invalid-output':'AI chưa tạo được đề xuất hợp lệ','invalid-input':'Câu quá dài hoặc cặp ngôn ngữ chưa hỗ trợ',busy:'Blue đang xử lý nhiều câu','inference-error':'Qwen không xử lý được câu',off:'AI đã tắt'};
+function blueStatus(){
+ if(!db.settings.blue)return 'Đã tắt tự tinh chỉnh';
+ if(!blueModel?.supported)return 'Không hỗ trợ WebGPU · dùng quy tắc';
+ const state=blueModel.status;
+ if(state==='ready')return blueModel.busy?'Qwen3 · Đang tinh chỉnh':'Qwen3 · Sẵn sàng';
+ if(state==='loading')return blueModel.phase==='checking'?'Đang kiểm tra GPU…':blueModel.phase==='runtime'?'Đang tải thư viện…':blueModel.phase==='testing'?'Đang kiểm thử AI…':'Đang tải Qwen3 · '+Math.round(blueModel.progress*100)+'%';
+ return state==='off'?'Chưa tải AI · dùng quy tắc':(blueErrors[state]||'AI chưa sẵn sàng')+' · dùng quy tắc';
+}
+function updateBlueControls(){
+ document.querySelectorAll('[data-blue-status]').forEach(el=>{el.textContent=blueStatus();});
+ document.querySelectorAll('[data-blue-control]').forEach(el=>{
+  const state=blueModel?.status;
+  el.disabled=!db.settings.blue;
+  el.dataset.action=state==='loading'||state==='ready'?'blue-stop':'blue-download';
+  el.textContent=state==='loading'?'Hủy tải':state==='ready'?'Tắt AI':!blueModel?.supported?'Kiểm tra':state==='off'||!state?'Tải Blue AI':'Thử lại';
+ });
+}
+function blueControl(){
+ return '<div class="translation-bar blue-control"><small data-blue-status role="status"></small><button type="button" class="secondary" data-blue-control data-action="blue-download">Tải Blue AI</button></div>';
+}
+function blueDownload(){
+ if(!db.settings.blue)return;
+ if(!blueModel?.supported){
+  dialog('Blue AI chưa khả dụng','<p>Trình duyệt hoặc thiết bị này chưa cung cấp WebGPU cho mô hình Qwen.</p><p>Blue vẫn dùng quy tắc tiếng Việt và bộ dịch hiện có. Hãy thử trên Chrome hoặc Edge có hỗ trợ WebGPU, trong trang độc lập.</p><p class="meta">Không tải mô hình và không gửi câu chat lên máy chủ.</p>',()=>{},'Đã hiểu');return;
+ }
+ dialog('Tải Blue AI · Qwen3','<p>Qwen3-1.7B chỉnh sửa câu vừa gửi, dịch sang ngôn ngữ đối phương và đề xuất phiên âm nếu có thể.</p><div class="notice"><b>Khoảng 1 GB tải lần đầu</b> (mô hình 4 bit và thư viện chạy). Cần WebGPU, đủ RAM/bộ nhớ GPU và dung lượng lưu; nên dùng Wi-Fi. Có thể hủy tải bất cứ lúc nào.</div><p class="meta">Thư viện WebLLM từ jsDelivr và tệp mô hình công khai từ Hugging Face/GitHub. Câu chat chỉ xử lý trong trình duyệt. Không API Key, không phí theo tin nhắn. Kết quả AI có thể sai; hãy kiểm tra trước khi nói.</p>',()=>{void loadBlue()},'Tải Qwen3');
+}
+async function loadBlue(){
+ if(!blueModel)return;
+ const ok=await blueModel.prepare();
+ if(ok)notify('Blue AI đã sẵn sàng.');
+ else if(blueModel.status!=='off')notify(blueErrors[blueModel.status]||'Không thể tải Blue AI.');
+ updateBlueControls();
+}
+function settleBlue(owner,m,result,{translate=true}={}){
+ if(m.refinementSource!=='pending')return;
+ if(result?.state==='ready'){
+  m.text=result.refined;m.translation=result.translation;m.reading=result.reading;
+  m.refinementSource='ai';m.translationSource='blue-ai';m.translationState='ready';
+  const dict=matchTranslation(db.lists,m.lang,m.other,m.text);
+  if(dict){m.translation=dict.text;m.reading=dict.reading||'';m.translationSource='dictionary';}
+ }else{
+  m.refinementSource=m.lang==='vi'?'rule':'unchanged';
+  m.refinementError=blueErrors[result?.state]||'AI chưa xử lý được';
+  if(translate)translateMessage(owner,m,{immediate:true});
+ }
+}
+function stopBlue(){
+ if(session)for(const m of session.messages)if(m.refinementSource==='pending')settleBlue(session,m,{state:'off'});
+ blueModel?.cancel();redrawLog();autoSave();
+ if(session&&db.sessions.some(s=>s.id===session.id)&&saveSession(db,session))persist();
+}
 function translatePairState(owner){
  const states=[translator.state(owner.target,owner.source),translator.state(owner.source,owner.target)];
  if(states.every(s=>s==='ready'))return 'ready';
@@ -58,12 +112,12 @@ async function enableOffline(){
  else if(offlineTranslator.status!=='off')notify(translationNames[offlineTranslator.status]||'Không thể tải bộ dịch riêng.');
 }
 function translateMessage(owner,m,{immediate=false}={}){
- if(!owner||!m?.text?.trim()||!m.other||!m.lang)return;
+ if(!owner||!m?.text?.trim()||!m.other||!m.lang||m.refinementSource==='pending')return;
  const old=translationTimers.get(m);if(old)clearTimeout(old);
  const text=m.text,version=(translationVersions.get(m)||0)+1;translationVersions.set(m,version);
  const dict=matchTranslation(db.lists,m.lang,m.other,text);
  if(dict){m.translation=dict.text;m.reading=dict.reading||'';m.translationState='ready';m.translationSource='dictionary';return;}
- if(m.translationSource==='sample'&&m.translation)return;
+ if(['sample','blue-ai'].includes(m.translationSource)&&m.translation)return;
  const state=translator.state(m.lang,m.other);
  m.translation='';m.reading='';m.translationSource='';
  m.translationState=state;
@@ -118,16 +172,16 @@ function show(p){
 }
 function home(){
  header('Viet Translate','Bản xem thử Web',null,btn('moon','Chuyển giao diện','theme'));
- $('#content').innerHTML='<div class="stack"><article class="card"><div class="row"><span class="brandicon">'+icon('wave')+'</span><h2>Phiên dịch trực tiếp</h2></div><div class="divider"></div><div class="language-line row">'+icon('mic')+'<label class="grow">Ngôn ngữ đối phương<select id="source">'+opts(db.settings.source)+'</select></label></div><div class="divider"></div><div class="language-line row">'+icon('translate')+'<label class="grow">Ngôn ngữ của tôi<select id="target">'+opts(db.settings.target)+'</select></label></div><div class="divider"></div><button type="button" class="primary full" data-action="begin">'+icon('mic')+' Bắt đầu</button></article><article class="card row"><span class="brandicon">'+icon('spark')+'</span><div class="grow"><h3>Blue AI</h3><small>Sửa câu tự nhiên · quy tắc tiếng Việt</small></div><input class="switch" id="blue" aria-label="Blue AI" type="checkbox" '+(db.settings.blue?'checked':'')+'></article><article class="card tools"><button data-action="translate">'+icon('file')+' Dịch văn bản</button><button data-action="dictionary">'+icon('book')+' Từ điển</button></article><button class="outline full" data-action="demo">Hội thoại mẫu · Trung–Việt</button><p class="meta">Micro thu lời nói qua loa ngoài. Dịch tự động trên thiết bị nếu trình duyệt hỗ trợ, hoặc tra từ điển cá nhân.</p></div>';
+ $('#content').innerHTML='<div class="stack"><article class="card"><div class="row"><span class="brandicon">'+icon('wave')+'</span><h2>Phiên dịch trực tiếp</h2></div><div class="divider"></div><div class="language-line row">'+icon('mic')+'<label class="grow">Ngôn ngữ đối phương<select id="source">'+opts(db.settings.source)+'</select></label></div><div class="divider"></div><div class="language-line row">'+icon('translate')+'<label class="grow">Ngôn ngữ của tôi<select id="target">'+opts(db.settings.target)+'</select></label></div><div class="divider"></div><button type="button" class="primary full" data-action="begin">'+icon('mic')+' Bắt đầu</button></article><article class="card"><div class="row"><span class="brandicon">'+icon('spark')+'</span><div class="grow"><h3>Blue AI</h3><small>Tự sửa câu trả lời</small></div><input class="switch" id="blue" aria-label="Blue AI" type="checkbox" '+(db.settings.blue?'checked':'')+'></div>'+blueControl()+'</article><article class="card tools"><button data-action="translate">'+icon('file')+' Dịch văn bản</button><button data-action="dictionary">'+icon('book')+' Từ điển</button></article><button class="outline full" data-action="demo">Hội thoại mẫu · Trung–Việt</button><p class="meta">Micro thu lời nói qua loa ngoài. Dịch tự động trên thiết bị nếu trình duyệt hỗ trợ, hoặc tra từ điển cá nhân.</p></div>';
  if(microphoneContext()==='policy-blocked'||window.self!==window.top){
   $('#content .stack').insertAdjacentHTML('afterbegin','<article class="card stack"><h3>Microphone trong khung xem trước bị chặn</h3><p class="meta">Mở bản Web độc lập trong Chrome trên thiết bị của bạn. Quyền micro vẫn do trình duyệt và hệ điều hành kiểm soát.</p><a class="standalone" href="'+independentUrl+'" target="_blank" rel="noopener">Mở Viet Translate độc lập</a><small>'+independentUrl+'</small></article>');
  }
- $('#source').onchange=e=>{db.settings.source=e.target.value;persist();};$('#target').onchange=e=>{db.settings.target=e.target.value;persist();};$('#blue').onchange=e=>{db.settings.blue=e.target.checked;persist();};
+ $('#source').onchange=e=>{db.settings.source=e.target.value;persist();};$('#target').onchange=e=>{db.settings.target=e.target.value;persist();};$('#blue').onchange=e=>{db.settings.blue=e.target.checked;if(!db.settings.blue)stopBlue();persist();updateBlueControls();};updateBlueControls();
 }
 function settings(){
  header('Cài đặt','', 'home');
- $('#content').innerHTML='<div class="stack"><h3 class="title-section">Giao diện</h3><div class="card row"><label class="grow">Chế độ màu</label><select id="themeSelect" style="width:140px">'+[['light','Sáng'],['dark','Tối'],['system','Hệ thống']].map(([v,n])=>'<option value="'+v+'" '+(db.settings.theme===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div><h3>Phiên dịch và âm thanh</h3><div class="card"><label>Khoảng lặng tạo tin nhắn <strong id="gapVal">'+db.settings.gap+' giây</strong><input id="gap" style="width:100%" type="range" min="2" max="20" step="1" value="'+db.settings.gap+'"></label></div><div class="card"><label>Tốc độ phát âm <strong id="rateVal">'+db.settings.rate+'×</strong><input id="rate" style="width:100%" type="range" min=".5" max="2" step=".1" value="'+db.settings.rate+'"></label></div><div class="card"><h3>AI Provider</h3><small>Blue chỉ sửa câu vừa gửi bằng quy tắc tiếng Việt; chưa kết nối mô hình AI tinh chỉnh tổng quát. Dịch văn bản dùng bộ dịch trên thiết bị nếu được hỗ trợ.</small></div><h3>Quyền riêng tư</h3><div class="card row"><div class="grow"><h3>Tự động lưu lịch sử cục bộ</h3><small>Chỉ lưu văn bản trên trình duyệt này</small></div><input class="switch" type="checkbox" id="remember" aria-label="Tự động lưu lịch sử" '+(db.settings.remember?'checked':'')+'></div><p class="meta">Micro dùng dịch vụ nhận diện của trình duyệt, có thể gửi âm thanh cho nhà cung cấp trình duyệt khi bạn bật. Viet Translate không lưu audio. Từ điển và lịch sử đã lưu tồn tại trên thiết bị này đến khi bạn xóa chúng.</p></div>';
- $('#themeSelect').onchange=e=>{db.settings.theme=e.target.value;theme();persist();};$('#gap').oninput=e=>{db.settings.gap=Number(e.target.value);$('#gapVal').textContent=e.target.value+' giây';persist();};$('#rate').oninput=e=>{db.settings.rate=Number(e.target.value);$('#rateVal').textContent=e.target.value+'×';persist();};$('#remember').onchange=e=>{db.settings.remember=e.target.checked;persist();};
+ $('#content').innerHTML='<div class="stack"><h3 class="title-section">Giao diện</h3><div class="card row"><label class="grow">Chế độ màu</label><select id="themeSelect" style="width:140px">'+[['light','Sáng'],['dark','Tối'],['system','Hệ thống']].map(([v,n])=>'<option value="'+v+'" '+(db.settings.theme===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div><h3>Phiên dịch và âm thanh</h3><div class="card"><label>Khoảng lặng tạo tin nhắn <strong id="gapVal">'+db.settings.gap+' giây</strong><input id="gap" style="width:100%" type="range" min="2" max="20" step="1" value="'+db.settings.gap+'"></label></div><div class="card"><label>Tốc độ phát âm <strong id="rateVal">'+db.settings.rate+'×</strong><input id="rate" style="width:100%" type="range" min=".5" max="2" step=".1" value="'+db.settings.rate+'"></label></div><div class="card"><h3>Blue AI · Qwen3-1.7B</h3><small>Xử lý tại thiết bị, không API Key. Tắt để dùng quy tắc tiếng Việt.</small>'+blueControl()+'</div><h3>Quyền riêng tư</h3><div class="card row"><div class="grow"><h3>Tự động lưu lịch sử cục bộ</h3><small>Chỉ lưu văn bản trên trình duyệt này</small></div><input class="switch" type="checkbox" id="remember" aria-label="Tự động lưu lịch sử" '+(db.settings.remember?'checked':'')+'></div><p class="meta">Micro dùng dịch vụ nhận diện của trình duyệt, có thể gửi âm thanh cho nhà cung cấp trình duyệt khi bạn bật. Viet Translate không lưu audio. Từ điển và lịch sử đã lưu tồn tại trên thiết bị này đến khi bạn xóa chúng.</p></div>';
+ $('#themeSelect').onchange=e=>{db.settings.theme=e.target.value;theme();persist();};$('#gap').oninput=e=>{db.settings.gap=Number(e.target.value);$('#gapVal').textContent=e.target.value+' giây';persist();};$('#rate').oninput=e=>{db.settings.rate=Number(e.target.value);$('#rateVal').textContent=e.target.value+'×';persist();};$('#remember').onchange=e=>{db.settings.remember=e.target.checked;persist();};updateBlueControls();
 }
 function dictionaries(){return db.lists;}
 function dictionary(){
@@ -190,7 +244,7 @@ function autoSave(){if(session&&db.settings.remember&&saveSession(db,session))pe
 function manualSave(){if(!session||!saveSession(db,session)){notify('Chưa có tin nhắn hoàn chỉnh để lưu.');return;}if(persist())notify('Đã lưu cuộc hội thoại');}
 function discardInterims(){if(!session)return;session.messages=session.messages.filter(m=>!m.interim||m.finalText?.trim());for(const m of session.messages.filter(m=>m.interim)){m.text=m.finalText;m.interim=false;translateMessage(session,m,{immediate:true});}redrawLog();}
 function stopSpeech(){micRequest++;if(recognizer){recognizer.stop();recognizer=null;}status='stopped';groups?.resetResults();groups?.close();discardInterims();updateStatus();}
-function endChat(){stopSpeech();clearInterval(sampleTimer);sampleTimer=null;try{speechSynthesis.cancel();}catch{}autoSave();session=null;}
+function endChat(){if(session)for(const m of session.messages)if(m.refinementSource==='pending')settleBlue(session,m,{state:'off'},{translate:false});if(blueModel?.busy)blueModel.cancel();stopSpeech();clearInterval(sampleTimer);sampleTimer=null;try{speechSynthesis.cancel();}catch{}autoSave();session=null;}
 function micGuide(code=status){
  const details={
   'policy-blocked':'Trang này bị giới hạn bởi chính sách microphone của trình duyệt hoặc trang chủ chứa khung xem trước. App không thể tự cấp quyền.',
@@ -245,16 +299,17 @@ function updateStatus(){const label=$('#speechStatus'),control=$('#micControl'),
 setInterval(()=>{if(session?.mode==='live'){groups?.tick(Date.now());updateStatus();}},250);
 function chat(){
  header('Viet Translate',session.mode==='demo'?'Hội thoại mẫu · Không thu âm':'Phiên dịch trực tiếp','home',btn('save','Lưu hội thoại','save-chat')+btn('moon','Chuyển giao diện','theme'));
- $('#header').insertAdjacentHTML('beforeend','<div class="row langbar"><b>'+esc(LANG[session.source][0])+'</b><span class="muted">↔</span><b>'+esc(LANG[session.target][0])+'</b></div><div class="translation-bar"><small id="translationStatus" role="status"></small><button id="translationControl" class="secondary" data-action="enable-translation">Bật dịch tự động</button></div>');
+ $('#header').insertAdjacentHTML('beforeend','<div class="row langbar"><b>'+esc(LANG[session.source][0])+'</b><span class="muted">↔</span><b>'+esc(LANG[session.target][0])+'</b></div><div class="translation-bar"><small id="translationStatus" role="status"></small><button id="translationControl" class="secondary" data-action="enable-translation">Bật dịch tự động</button></div>'+(db.settings.blue?blueControl():''));
  $('#content').innerHTML='<div class="chat-log" id="log" role="log"></div><footer class="chat-footer"><div class="row"><span style="color:var(--primary)">'+icon('mic')+'</span><span id="speechStatus" class="grow status"></span><small id="clock"></small><button id="micControl" data-action="mic" class="icon"></button></div><div id="speechHelp" class="speech-help">'+(session.mode==='demo'?'Blue chỉ sửa câu bạn nhập, không dựa vào lời đối phương.':'Nhận diện theo ngôn ngữ đã chọn. Dịch qua từ điển khi trùng khớp.')+'</div><form id="compose" class="row"><textarea aria-label="Nhập câu trả lời" id="draft" rows="1" maxlength="2000" placeholder="Nhập câu trả lời…"></textarea><button class="primary" aria-label="Gửi">'+icon('send')+'</button></form></footer>';
- $('#compose').onsubmit=e=>{e.preventDefault();send();};$('#draft').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send();}};$('#draft').oninput=e=>{e.target.style.height='42px';e.target.style.height=Math.min(100,e.target.scrollHeight+2)+'px';};redrawLog();updateStatus();updateTranslationBar();
+ $('#compose').onsubmit=e=>{e.preventDefault();send();};$('#draft').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send();}};$('#draft').oninput=e=>{e.target.style.height='42px';e.target.style.height=Math.min(100,e.target.scrollHeight+2)+'px';};redrawLog();updateStatus();updateTranslationBar();updateBlueControls();
 }
 function bubble(m,actions=true){
  const peer=m.type==='peer',blue=m.type==='blue',translated=m.type==='translated';
  if(!peer&&!blue&&!translated)return '<div class="bubble me">'+esc(m.text)+'</div>';
- const ttl=peer?'● Đối phương · '+(LANG[m.lang]?.[0]??'')+(m.interim?' · Đang nhận diện':''):translated?'Bản dịch':m.lang==='vi'?'✧ Blue · Gợi ý theo quy tắc':'✧ Blue · Chưa hỗ trợ tinh chỉnh';
+ const ttl=peer?'● Đối phương · '+(LANG[m.lang]?.[0]??'')+(m.interim?' · Đang nhận diện':''):translated?'Bản dịch':m.refinementSource==='ai'?'✧ Blue · AI đề xuất':m.refinementSource==='pending'?'✧ Blue · Đang tinh chỉnh':m.lang==='vi'?'✧ Blue · Gợi ý theo quy tắc':'✧ Blue · Giữ nguyên câu';
+ if(m.refinementSource==='pending')return '<article class="bubble blue"><div class="meta">'+esc(ttl)+'</div><div class="translate-status" role="status">Qwen3 đang xử lý trên thiết bị…</div></article>';
  const line=(txt,cls,lang,which)=>'<div class="line"><span class="text '+cls+'">'+esc(txt)+'</span>'+(actions&&txt?btn('volume','Nghe','voice:'+m.id+':'+which):'')+'</div>';
- return '<article class="bubble '+(blue||translated?'blue':'')+'"><div class="meta">'+esc(ttl)+'</div>'+line(m.text,peer?'original':'',m.lang,'original')+(m.translation?line(m.translation,blue?'original':'',m.other,'translation'):'<div class="translate-status">'+esc(translationNames[m.translationState]||'Chưa có bản dịch')+'</div>')+(m.reading?'<div class="reading">'+esc(m.reading)+'</div>':'')+(m.translationSource==='local'?'<div class="meta">Dịch trên thiết bị</div>':'')+(actions&&peer&&!m.interim?'<div class="row" style="justify-content:flex-end">'+btn('save','Lưu vào từ điển','save-word:'+m.id,'small')+'</div>':'')+'</article>';
+ return '<article class="bubble '+(blue||translated?'blue':'')+'"><div class="meta">'+esc(ttl)+'</div>'+line(m.text,peer?'original':'',m.lang,'original')+(m.translation?line(m.translation,blue?'original':'',m.other,'translation'):'<div class="translate-status">'+esc(translationNames[m.translationState]||'Chưa có bản dịch')+'</div>')+(m.reading?'<div class="reading">'+esc(m.reading)+(m.translationSource==='blue-ai'?' <span class="meta">· Phiên âm AI</span>':'')+'</div>':'')+(m.refinementError?'<div class="meta">'+esc(m.refinementError)+' · dùng phương án dự phòng</div>':'')+(m.refinementSource==='ai'?'<div class="meta">Qwen3 · Đề xuất, kiểm tra trước khi nói</div>':'')+(m.translationSource==='local'?'<div class="meta">Dịch trên thiết bị</div>':'')+(actions&&peer&&!m.interim?'<div class="row" style="justify-content:flex-end">'+btn('save','Lưu vào từ điển','save-word:'+m.id,'small')+'</div>':'')+'</article>';
 }
 function redrawLog(){const log=$('#log');if(!log||!session)return;const follow=log.scrollTop+log.clientHeight>=log.scrollHeight-80;log.innerHTML='<div class="date">'+time(session.createdAt)+' · Hôm nay</div>'+session.messages.map(m=>bubble(m)).join('')+(!session.messages.length?'<div class="empty">'+icon('wave')+'<h3>Bắt đầu hội thoại</h3><p>Nhấn micro để nhận diện lời nói, hoặc nhập câu trả lời bên dưới.</p><button class="secondary" data-action="mic">Bật microphone</button></div>':'');if(follow)log.scrollTop=log.scrollHeight;}
 function send(){
@@ -264,7 +319,16 @@ function send(){
  const suggestion=owner.target==='vi'&&db.settings.blue&&typeof refine==='function'?refine(raw):[raw,'',''];
  const sample=db.settings.blue&&owner.target==='vi'&&owner.source==='zh-Hans'&&suggestion[1];
  const m={id:id(),type:db.settings.blue?'blue':'translated',text:suggestion[0],raw,lang:owner.target,other:owner.source,translation:sample||'',reading:sample?suggestion[2]:'',translationSource:sample?'sample':''};
- owner.messages.push(m);translateMessage(owner,m,{immediate:true});
+ const enabled=db.settings.blue&&blueModel?.status==='ready';
+ if(db.settings.blue)m.refinementSource=enabled?'pending':m.lang==='vi'?'rule':'unchanged';
+ owner.messages.push(m);
+ if(enabled){
+  void blueModel.suggest(raw,owner.target,owner.source).then(result=>{
+   if(session!==owner||!owner.messages.includes(m)||m.refinementSource!=='pending')return;
+   settleBlue(owner,m,result);redrawLog();autoSave();
+   if(db.sessions.some(s=>s.id===owner.id)&&saveSession(db,owner))persist();
+  });
+ }else translateMessage(owner,m,{immediate:true});
  input.value='';input.oninput({target:input});redrawLog();$('#log').scrollTop=$('#log').scrollHeight;autoSave();
 }
 function speak(text,lang){if(!text)return;stopSpeech();try{speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(text);u.lang=LANG[lang]?.[1]??'vi-VN';u.rate=db.settings.rate;u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))notify('Không có giọng đọc phù hợp trên thiết bị.');};speechSynthesis.speak(u);}catch{notify('Trình duyệt chưa hỗ trợ phát âm.');}}
@@ -283,6 +347,8 @@ document.addEventListener('click',e=>{
  case 'enable-translation':void enableTranslation();break;
  case 'offline-download':offlineDownload();break;
  case 'cancel-offline':translator.cancelOffline();updateTranslationBar();break;
+ case 'blue-download':blueDownload();break;
+ case 'blue-stop':stopBlue();break;
  case 'new-list':listDialog();break;case 'edit-list':if(l)listDialog(l);break;case 'list':currentList=v;show('dictionary');break;
  case 'delete-list':if(l)confirmDelete('Xóa '+l.name+'?',()=>{db.lists=db.lists.filter(x=>x.id!==l.id);currentList=null;persist();show('dictionary');});break;
  case 'new-word':if(l)wordDialog(l);break;case 'edit-word':if(w)wordDialog(l,w);break;
@@ -294,6 +360,6 @@ document.addEventListener('click',e=>{
  case 'save-word':{const m=session?.messages.find(x=>x.id===v);if(m)saveWordFrom(m);break;}
  }
 });
-window.addEventListener('pagehide',()=>{if(session){stopSpeech();autoSave();}});
+window.addEventListener('pagehide',()=>{if(session){for(const m of session.messages)if(m.refinementSource==='pending')settleBlue(session,m,{state:'off'},{translate:false});stopSpeech();autoSave();}blueModel?.cancel();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(recognizer?.running||status==='checking'))stopSpeech();});
 theme();if(new URLSearchParams(location.search).get('mode')==='demo'||/\/chat(?:\.html)?$/.test(location.pathname))begin('demo');else show('home');

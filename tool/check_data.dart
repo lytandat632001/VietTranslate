@@ -40,4 +40,33 @@ void main() {
   if (!s.saveChat(chat) ||
       LocalData.decode(s.encode()).chats.single.messages.single.text != '你好')
     throw StateError('history');
+  final blueChat = SavedChat(
+    id: 'blue',
+    createdAt: DateTime.now(),
+    from: 'en',
+    to: 'vi',
+    messages: [
+      ChatEntry(
+        id: '3',
+        role: 'blue',
+        text: 'Tôi hiểu.',
+        translation: 'I understand.',
+        refinementSource: 'ai',
+      ),
+      ChatEntry(
+        id: '4',
+        role: 'blue',
+        text: 'Tôi chưa rõ.',
+        refinementSource: 'pending',
+      ),
+    ],
+  );
+  if (!s.saveChat(blueChat)) throw StateError('Blue history');
+  final saved = LocalData.decode(
+    s.encode(),
+  ).chats.firstWhere((c) => c.id == 'blue');
+  if (saved.messages.first.refinementSource != 'ai' ||
+      saved.messages.last.refinementSource != 'fallback') {
+    throw StateError('Blue provenance');
+  }
 }
