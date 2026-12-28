@@ -44,7 +44,7 @@ lời đối phương hay gợi ý trước đó tới dịch vụ tinh chỉnh.
 | tôi không muốn nói chậm | Tôi không muốn nói chậm. |
 | tôi học tiếng Trung 3 năm rồi | Tôi học tiếng Trung 3 năm rồi. |
 
-Bản Web: Qwen3-1.7B 4 bit của Alibaba qua WebLLM xử lý đúng một câu vừa gửi,
+Bản Web: Qwen3-1.7B 4 bit qua WebLLM/WebGPU, hoặc Qwen3-0.6B ONNX q8 qua Transformers.js/WASM nếu GPU không có hoặc người dùng chọn CPU. Cả hai chỉ xử lý đúng một câu vừa gửi,
 không dùng lời đối phương hay lịch sử. Prompt triển khai trong
 `web/blue-ai/contract.js`, trả về JSON gồm refined, translation của refined,
 reading (có thể rỗng). Chỉ ghi AI đề xuất khi model trả về kết quả hợp lệ.
@@ -52,4 +52,4 @@ Phiên âm do AI sinh là gợi ý cần kiểm tra. Từ điển khớp câu đ
 Phiên bản native và thiết bị Web chưa tương thích giữ fallback; bộ quy tắc
 tiếng Việt trong clean_draft.dart được dùng chung (review/blue.js là bản biên dịch).
 Không mở dịch vụ đám mây thay thế. Model phải được người dùng chủ động tải
-và hoàn thành self-test trước khi sẵn sàng.
+và hoàn thành self-test trước khi sẵn sàng. Khi đang tải mô hình đã được xác nhận, câu mới chờ trong hàng đợi có giới hạn; hủy và lỗi quay về dự phòng có nhãn. Không âm thầm tải model thứ hai sau lỗi GPU. CPU có thể chậm hơn và chất lượng kém hơn.

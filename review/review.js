@@ -9,13 +9,14 @@ const nativeTranslator=new LocalTranslator({onChange:()=>updateTranslationBar()}
 const offlineTranslator=new OfflineTranslator({onChange:()=>updateTranslationBar()});
 const translator=new TranslationManager({native:nativeTranslator,offline:offlineTranslator,onChange:()=>updateTranslationBar()});
 const translationNames={off:'Chưa bật dịch tự động',unsupported:'Trình duyệt chưa hỗ trợ dịch trên thiết bị',unavailable:'Cặp ngôn ngữ hoặc thiết bị chưa hỗ trợ',loading:'Đang tải mô hình dịch…',activation:'Cần nhấn bật dịch lại',error:'Lỗi dịch · thử lại',ready:'Dịch trên thiết bị đang sẵn sàng','too-long':'Văn bản quá dài','model-error':'Không tải hoặc chạy được mô hình dịch','storage':'Không đủ bộ nhớ lưu mô hình','timeout':'Quá thời gian tải hoặc xử lý',superseded:'Đang cập nhật bản dịch'};
-const blueErrors={unsupported:'Thiết bị/trình duyệt chưa hỗ trợ WebGPU',storage:'Không đủ bộ nhớ lưu mô hình','model-unavailable':'Không tìm thấy phiên bản mô hình phù hợp','model-error':'Không tải hoặc chạy được Qwen',timeout:'Quá thời gian tải hoặc xử lý','invalid-output':'AI chưa tạo được đề xuất hợp lệ','invalid-input':'Câu quá dài hoặc cặp ngôn ngữ chưa hỗ trợ',busy:'Blue đang xử lý nhiều câu','inference-error':'Qwen không xử lý được câu',off:'AI đã tắt'};
+const blueErrors={unsupported:'Thiết bị/trình duyệt chưa hỗ trợ chế độ đã chọn',storage:'Không đủ bộ nhớ lưu mô hình','model-unavailable':'Không tìm thấy phiên bản mô hình phù hợp','model-error':'Không tải hoặc chạy được Qwen','self-test-failed':'Mô hình chưa vượt qua kiểm thử',timeout:'Quá thời gian tải hoặc xử lý','invalid-output':'AI chưa tạo được đề xuất hợp lệ','invalid-input':'Câu quá dài hoặc cặp ngôn ngữ chưa hỗ trợ',busy:'Blue đang xử lý nhiều câu','inference-error':'Qwen không xử lý được câu',off:'AI đã tắt'};
 function blueStatus(){
  if(!db.settings.blue)return 'Đã tắt tự tinh chỉnh';
- if(!blueModel?.supported)return 'Không hỗ trợ WebGPU · dùng quy tắc';
+ if(!blueModel?.supported)return 'Không hỗ trợ AI cục bộ · dùng quy tắc';
  const state=blueModel.status;
- if(state==='ready')return blueModel.busy?'Qwen3 · Đang tinh chỉnh':'Qwen3 · Sẵn sàng';
- if(state==='loading')return blueModel.phase==='checking'?'Đang kiểm tra GPU…':blueModel.phase==='runtime'?'Đang tải thư viện…':blueModel.phase==='testing'?'Đang kiểm thử AI…':'Đang tải Qwen3 · '+Math.round(blueModel.progress*100)+'%';
+ const device=blueModel.device==='cpu'?'CPU':'GPU';
+ if(state==='ready')return 'Qwen3 · '+device+' · '+(blueModel.busy?'Đang tinh chỉnh':'Sẵn sàng');
+ if(state==='loading')return blueModel.phase==='checking'?'Đang kiểm tra thiết bị…':blueModel.phase==='runtime'?'Đang tải thư viện '+device+'…':blueModel.phase==='testing'?'Đang kiểm thử AI ('+device+')…':'Đang tải Qwen3 ('+device+') · '+Math.round(blueModel.progress*100)+'%';
  return state==='off'?'Chưa tải AI · dùng quy tắc':(blueErrors[state]||'AI chưa sẵn sàng')+' · dùng quy tắc';
 }
 function updateBlueControls(){
@@ -33,13 +34,14 @@ function blueControl(){
 function blueDownload(){
  if(!db.settings.blue)return;
  if(!blueModel?.supported){
-  dialog('Blue AI chưa khả dụng','<p>Trình duyệt hoặc thiết bị này chưa cung cấp WebGPU cho mô hình Qwen.</p><p>Blue vẫn dùng quy tắc tiếng Việt và bộ dịch hiện có. Hãy thử trên Chrome hoặc Edge có hỗ trợ WebGPU, trong trang độc lập.</p><p class="meta">Không tải mô hình và không gửi câu chat lên máy chủ.</p>',()=>{},'Đã hiểu');return;
+  dialog('Blue AI chưa khả dụng','<p>Trang hoặc thiết bị này chưa hỗ trợ WebAssembly/Web Worker cần cho AI cục bộ.</p><p>Blue vẫn dùng quy tắc tiếng Việt và bộ dịch hiện có.</p>',()=>{},'Đã hiểu');return;
  }
- dialog('Tải Blue AI · Qwen3','<p>Qwen3-1.7B chỉnh sửa câu vừa gửi, dịch sang ngôn ngữ đối phương và đề xuất phiên âm nếu có thể.</p><div class="notice"><b>Khoảng 1 GB tải lần đầu</b> (mô hình 4 bit và thư viện chạy). Cần WebGPU, đủ RAM/bộ nhớ GPU và dung lượng lưu; nên dùng Wi-Fi. Có thể hủy tải bất cứ lúc nào.</div><p class="meta">Thư viện WebLLM từ jsDelivr và tệp mô hình công khai từ Hugging Face/GitHub. Câu chat chỉ xử lý trong trình duyệt. Không API Key, không phí theo tin nhắn. Kết quả AI có thể sai; hãy kiểm tra trước khi nói.</p>',()=>{void loadBlue()},'Tải Qwen3');
+ const retry=blueModel.device==='gpu'&&!['off','ready'].includes(blueModel.status);
+ dialog('Tải Blue AI · Qwen3','<p>Blue sửa câu vừa gửi, dịch sang ngôn ngữ đối phương và đề xuất phiên âm nếu có thể.</p><label>Chế độ xử lý<select name="mode"><option value="auto" '+(!retry?'selected':'')+'>Tự động · GPU nếu có, CPU nếu không</option><option value="cpu" '+(retry?'selected':'')+'>CPU · không cần WebGPU</option><option value="gpu">GPU · cần WebGPU</option></select></label><div class="notice"><b>GPU: khoảng 1 GB · CPU: khoảng 650 MB</b><p>Chế độ CPU có thể chậm hơn và đề xuất kém chính xác hơn. Cần đủ RAM/dung lượng, có thể hủy bất cứ lúc nào.</p></div><p class="meta">Tải thư viện và trọng số công khai từ CDN/Hugging Face/GitHub. Câu chat chỉ xử lý trên thiết bị. Không API Key, không phí theo tin nhắn.</p>',data=>{void loadBlue(data.get('mode'))},'Tải Blue AI');
 }
-async function loadBlue(){
+async function loadBlue(mode){
  if(!blueModel)return;
- const ok=await blueModel.prepare();
+ const ok=await blueModel.prepare(mode);
  if(ok)notify('Blue AI đã sẵn sàng.');
  else if(blueModel.status!=='off')notify(blueErrors[blueModel.status]||'Không thể tải Blue AI.');
  updateBlueControls();
@@ -180,7 +182,7 @@ function home(){
 }
 function settings(){
  header('Cài đặt','', 'home');
- $('#content').innerHTML='<div class="stack"><h3 class="title-section">Giao diện</h3><div class="card row"><label class="grow">Chế độ màu</label><select id="themeSelect" style="width:140px">'+[['light','Sáng'],['dark','Tối'],['system','Hệ thống']].map(([v,n])=>'<option value="'+v+'" '+(db.settings.theme===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div><h3>Phiên dịch và âm thanh</h3><div class="card"><label>Khoảng lặng tạo tin nhắn <strong id="gapVal">'+db.settings.gap+' giây</strong><input id="gap" style="width:100%" type="range" min="2" max="20" step="1" value="'+db.settings.gap+'"></label></div><div class="card"><label>Tốc độ phát âm <strong id="rateVal">'+db.settings.rate+'×</strong><input id="rate" style="width:100%" type="range" min=".5" max="2" step=".1" value="'+db.settings.rate+'"></label></div><div class="card"><h3>Blue AI · Qwen3-1.7B</h3><small>Xử lý tại thiết bị, không API Key. Tắt để dùng quy tắc tiếng Việt.</small>'+blueControl()+'</div><h3>Quyền riêng tư</h3><div class="card row"><div class="grow"><h3>Tự động lưu lịch sử cục bộ</h3><small>Chỉ lưu văn bản trên trình duyệt này</small></div><input class="switch" type="checkbox" id="remember" aria-label="Tự động lưu lịch sử" '+(db.settings.remember?'checked':'')+'></div><p class="meta">Micro dùng dịch vụ nhận diện của trình duyệt, có thể gửi âm thanh cho nhà cung cấp trình duyệt khi bạn bật. Viet Translate không lưu audio. Từ điển và lịch sử đã lưu tồn tại trên thiết bị này đến khi bạn xóa chúng.</p></div>';
+ $('#content').innerHTML='<div class="stack"><h3 class="title-section">Giao diện</h3><div class="card row"><label class="grow">Chế độ màu</label><select id="themeSelect" style="width:140px">'+[['light','Sáng'],['dark','Tối'],['system','Hệ thống']].map(([v,n])=>'<option value="'+v+'" '+(db.settings.theme===v?'selected':'')+'>'+n+'</option>').join('')+'</select></div><h3>Phiên dịch và âm thanh</h3><div class="card"><label>Khoảng lặng tạo tin nhắn <strong id="gapVal">'+db.settings.gap+' giây</strong><input id="gap" style="width:100%" type="range" min="2" max="20" step="1" value="'+db.settings.gap+'"></label></div><div class="card"><label>Tốc độ phát âm <strong id="rateVal">'+db.settings.rate+'×</strong><input id="rate" style="width:100%" type="range" min=".5" max="2" step=".1" value="'+db.settings.rate+'"></label></div><div class="card"><h3>Blue AI · Qwen3</h3><small>Xử lý tại thiết bị, không API Key. GPU hoặc CPU. Không gửi nội dung chat ra ngoài.</small>'+blueControl()+'</div><h3>Quyền riêng tư</h3><div class="card row"><div class="grow"><h3>Tự động lưu lịch sử cục bộ</h3><small>Chỉ lưu văn bản trên trình duyệt này</small></div><input class="switch" type="checkbox" id="remember" aria-label="Tự động lưu lịch sử" '+(db.settings.remember?'checked':'')+'></div><p class="meta">Micro dùng dịch vụ nhận diện của trình duyệt, có thể gửi âm thanh cho nhà cung cấp trình duyệt khi bạn bật. Viet Translate không lưu audio. Từ điển và lịch sử đã lưu tồn tại trên thiết bị này đến khi bạn xóa chúng.</p></div>';
  $('#themeSelect').onchange=e=>{db.settings.theme=e.target.value;theme();persist();};$('#gap').oninput=e=>{db.settings.gap=Number(e.target.value);$('#gapVal').textContent=e.target.value+' giây';persist();};$('#rate').oninput=e=>{db.settings.rate=Number(e.target.value);$('#rateVal').textContent=e.target.value+'×';persist();};$('#remember').onchange=e=>{db.settings.remember=e.target.checked;persist();};updateBlueControls();
 }
 function dictionaries(){return db.lists;}
@@ -307,7 +309,7 @@ function bubble(m,actions=true){
  const peer=m.type==='peer',blue=m.type==='blue',translated=m.type==='translated';
  if(!peer&&!blue&&!translated)return '<div class="bubble me">'+esc(m.text)+'</div>';
  const ttl=peer?'● Đối phương · '+(LANG[m.lang]?.[0]??'')+(m.interim?' · Đang nhận diện':''):translated?'Bản dịch':m.refinementSource==='ai'?'✧ Blue · AI đề xuất':m.refinementSource==='pending'?'✧ Blue · Đang tinh chỉnh':m.lang==='vi'?'✧ Blue · Gợi ý theo quy tắc':'✧ Blue · Giữ nguyên câu';
- if(m.refinementSource==='pending')return '<article class="bubble blue"><div class="meta">'+esc(ttl)+'</div><div class="translate-status" role="status">Qwen3 đang xử lý trên thiết bị…</div></article>';
+ if(m.refinementSource==='pending')return '<article class="bubble blue"><div class="meta">'+esc(ttl)+'</div><div class="translate-status" role="status">'+(blueModel?.status==='loading'?'Đang chờ AI tải xong…':'Qwen3 đang xử lý trên thiết bị…')+'</div></article>';
  const line=(txt,cls,lang,which)=>'<div class="line"><span class="text '+cls+'">'+esc(txt)+'</span>'+(actions&&txt?btn('volume','Nghe','voice:'+m.id+':'+which):'')+'</div>';
  return '<article class="bubble '+(blue||translated?'blue':'')+'"><div class="meta">'+esc(ttl)+'</div>'+line(m.text,peer?'original':'',m.lang,'original')+(m.translation?line(m.translation,blue?'original':'',m.other,'translation'):'<div class="translate-status">'+esc(translationNames[m.translationState]||'Chưa có bản dịch')+'</div>')+(m.reading?'<div class="reading">'+esc(m.reading)+(m.translationSource==='blue-ai'?' <span class="meta">· Phiên âm AI</span>':'')+'</div>':'')+(m.refinementError?'<div class="meta">'+esc(m.refinementError)+' · dùng phương án dự phòng</div>':'')+(m.refinementSource==='ai'?'<div class="meta">Qwen3 · Đề xuất, kiểm tra trước khi nói</div>':'')+(m.translationSource==='local'?'<div class="meta">Dịch trên thiết bị</div>':'')+(actions&&peer&&!m.interim?'<div class="row" style="justify-content:flex-end">'+btn('save','Lưu vào từ điển','save-word:'+m.id,'small')+'</div>':'')+'</article>';
 }
@@ -319,7 +321,7 @@ function send(){
  const suggestion=owner.target==='vi'&&db.settings.blue&&typeof refine==='function'?refine(raw):[raw,'',''];
  const sample=db.settings.blue&&owner.target==='vi'&&owner.source==='zh-Hans'&&suggestion[1];
  const m={id:id(),type:db.settings.blue?'blue':'translated',text:suggestion[0],raw,lang:owner.target,other:owner.source,translation:sample||'',reading:sample?suggestion[2]:'',translationSource:sample?'sample':''};
- const enabled=db.settings.blue&&blueModel?.status==='ready';
+ const enabled=db.settings.blue&&['loading','ready'].includes(blueModel?.status);
  if(db.settings.blue)m.refinementSource=enabled?'pending':m.lang==='vi'?'rule':'unchanged';
  owner.messages.push(m);
  if(enabled){

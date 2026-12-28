@@ -88,10 +88,12 @@
   "blueOff": "Blue · 未加载AI，使用备用方案",
   "blueFailed": "Blue · AI不可用，使用备用方案",
   "blueDownload": "加载Blue AI",
-  "blueDownloadNotice": "Qwen3-1.7B首次下载约1 GB，需要WebGPU及足够的内存和存储空间。公开模型和运行库来自CDN、Hugging Face/GitHub；聊天内容仅在设备上处理。无需API密钥或按条付费。请在说出建议前检查。",
+  "blueDownloadNotice": "GPU约1 GB，CPU约650 MB。CPU无须WebGPU，但速度和准确性可能较低。从CDN/Hugging Face/GitHub下载公开模型与运行库，聊天内容只在设备上处理，无按条费用。请在说出建议前检查。",
   "blueStop": "停止AI",
   "bluePending": "正在设备上润色…",
   "blueUnchanged": "保留原句",
   "blueAiReading": "AI注音",
-  "blueProvider": "设备端Qwen3，在网页版会话中启用。"
+  "blueProvider": "设备端Qwen3，在网页版会话中启用。",
+  "blueCpu": "使用CPU",
+  "blueAuto": "自动 (GPU/CPU)"
 }

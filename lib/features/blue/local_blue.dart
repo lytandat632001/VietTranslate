@@ -4,9 +4,11 @@ import 'blue_result.dart';
 class LocalBlue {
   bool get supported => false;
   String get status => 'unsupported';
+  String get device => '';
   String get phase => '';
   double get progress => 0;
-  Future<bool> prepare(void Function() changed) async => false;
+  Future<bool> prepare(void Function() changed, {String mode = 'auto'}) async =>
+      false;
   Future<BlueResult> suggest(
     String draft,
     String source,

@@ -334,11 +334,11 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
   String blueLabel(Strings t) {
     if (!blueAi.supported) return t.blueUnavailable;
     return switch (blueAi.status) {
-      'ready' => t.blueReady,
+      'ready' => '${t.blueReady} · ${blueAi.device.toUpperCase()}',
       'loading' =>
         blueAi.phase == 'testing'
             ? t.blueTesting
-            : '${t.blueLoading} ${(blueAi.progress * 100).round()}%',
+            : '${t.blueLoading} ${blueAi.device.toUpperCase()} ${(blueAi.progress * 100).round()}%',
       'off' => t.blueOff,
       _ => t.blueFailed,
     };
@@ -352,27 +352,31 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
     }
     if (!blueAi.supported) return;
     final t = Strings.of(context)!;
-    final confirmed = await showDialog<bool>(
+    final mode = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(t.blueDownload),
         content: Text(t.blueDownloadNotice),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(context),
             child: Text(t.cancel),
           ),
+          OutlinedButton(
+            onPressed: () => Navigator.pop(context, 'cpu'),
+            child: Text(t.blueCpu),
+          ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(t.blueDownload),
+            onPressed: () => Navigator.pop(context, 'auto'),
+            child: Text(t.blueAuto),
           ),
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (mode == null || !mounted) return;
     await blueAi.prepare(() {
       if (mounted) setState(() {});
-    });
+    }, mode: mode);
     if (mounted) setState(() {});
   }
 
@@ -402,7 +406,10 @@ class _ChatState extends State<Chat> with WidgetsBindingObserver {
   void send() {
     if (draft.text.trim().isEmpty) return;
     final raw = draft.text;
-    final useAi = widget.blue && blueAi.status == 'ready' && source != 'auto';
+    final useAi =
+        widget.blue &&
+        ['loading', 'ready'].contains(blueAi.status) &&
+        source != 'auto';
     late ChatEntry proposal;
     setState(() {
       messages.add(ChatEntry(id: localId(), role: 'user', text: raw));

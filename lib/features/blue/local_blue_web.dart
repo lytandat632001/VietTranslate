@@ -29,15 +29,16 @@ class LocalBlue {
       !_disposed &&
       (_engine?.getProperty<JSBoolean?>('supported'.toJS)?.toDart ?? false);
   String get status => _text(_engine, 'status', 'unsupported');
+  String get device => _text(_engine, 'device');
   String get phase => _text(_engine, 'phase');
   double get progress =>
       _engine?.getProperty<JSNumber?>('progress'.toJS)?.toDartDouble ?? 0;
-  Future<bool> prepare(void Function() changed) async {
+  Future<bool> prepare(void Function() changed, {String mode = 'auto'}) async {
     if (_disposed || !supported) return false;
     _changed = changed;
     try {
       return (await _engine!
-              .callMethod<JSPromise<JSBoolean>>('prepare'.toJS)
+              .callMethod<JSPromise<JSBoolean>>('prepare'.toJS, mode.toJS)
               .toDart)
           .toDart;
     } catch (_) {

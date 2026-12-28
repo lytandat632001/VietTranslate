@@ -88,10 +88,12 @@
   "blueOff": "Blue · AI not loaded, using fallback",
   "blueFailed": "Blue · AI unavailable, using fallback",
   "blueDownload": "Load Blue AI",
-  "blueDownloadNotice": "Qwen3-1.7B needs about 1 GB on first download, WebGPU and enough memory/storage. Public model/runtime files come from CDN, Hugging Face/GitHub; your text is processed on-device. No API key or per-message fee. Check suggestions before speaking.",
+  "blueDownloadNotice": "GPU: about 1 GB; CPU: about 650 MB, no WebGPU needed but may be slower and less accurate. Public model and runtime files come from CDN/Hugging Face/GitHub. Drafts stay on-device; no per-message fee. Check suggestions before speaking.",
   "blueStop": "Stop AI",
   "bluePending": "Refining on-device…",
   "blueUnchanged": "Original wording",
   "blueAiReading": "AI pronunciation",
-  "blueProvider": "On-device Qwen3; enable in a Web conversation."
+  "blueProvider": "On-device Qwen3; enable in a Web conversation.",
+  "blueCpu": "Use CPU",
+  "blueAuto": "Auto (GPU/CPU)"
 }
