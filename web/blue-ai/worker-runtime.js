@@ -50,7 +50,7 @@
       queue=queue.then(async()=>{
         if(m?.type==='load'){
           try{await load(m.mode);}
-          catch(e){engine=null;fail(e?.name==='QuotaExceededError'?'storage':e?.message==='self-test-failed'?'self-test-failed':'model-error');}
+          catch(e){engine=null;fail(e?.name==='QuotaExceededError'?'storage':['self-test-failed','cpu-correction-failed','cpu-translation-failed'].includes(e?.message)?e.message:'model-error');}
         }else if(m?.type==='suggest'){
           if(!C.validInput(m.draft,m.source,m.target)){post({type:'result',id:m.id,code:'invalid-input'});return;}
           try{

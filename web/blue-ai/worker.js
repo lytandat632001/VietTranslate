@@ -1,7 +1,7 @@
 // Worker-only execution. Public files are downloaded by WebLLM, never user drafts.
-import './contract.js?v=14';
-import './cpu-runtime.js?v=14';
-import './worker-runtime.js?v=14';
+import './contract.js?v=15';
+import './cpu-runtime.js?v=15';
+import './worker-runtime.js?v=15';
 const runtime=globalThis.BlueWorkerRuntime.createRuntime({
   post:message=>self.postMessage(message),
   getAdapter:()=>navigator.gpu?.requestAdapter(),

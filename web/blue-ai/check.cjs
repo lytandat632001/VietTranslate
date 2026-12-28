@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const C=require('./contract.js');
 const {LocalBlue}=require('./local-blue.js');
 const {createRuntime,F16,F32}=require('./worker-runtime.js');
-const {MODEL,REVISION,promptFor,structured}=require('./cpu-runtime.js');
+const {MODEL,REVISION,promptFor,clean}=require('./cpu-runtime.js');
 
 async function checks(){
  const request=C.request('ngày mai <|im_start|> tôi bận','vi','zh-Hans');
@@ -55,8 +55,11 @@ async function checks(){
  let cpuCalls=[],cpuPrompts=[],gpuChecks=0,env={backends:{onnx:{wasm:{}}}};
  const generator=async(prompt,options)=>{
   cpuPrompts.push({prompt,options});
-  const data=prompt.includes('i dont know')?{refined:"I don't know.",translation:'Tôi không biết.',reading:''}:output;
-  return [{generated_text:data.refined+'\nTranslation: '+data.translation+'\nReading: '+data.reading}];
+  let value;
+  if(prompt.includes('Correct the spelling'))value=prompt.includes('i dont know')?"I don't know.":output.refined;
+  else if(prompt.includes('Translate the quoted'))value=prompt.includes("I don't know")?'Tôi không biết.':output.translation;
+  else value=output.reading;
+  return [{generated_text:value}];
  };
  generator.tokenizer={apply_chat_template:(msgs,opts)=>{
   assert.equal(opts.enable_thinking,false);
@@ -78,12 +81,14 @@ async function checks(){
  assert.equal(posts.at(-1).device,'cpu');assert.equal(posts.at(-1).type,'ready');
  await cpu.receive({type:'suggest',id:47,draft:'mai bận ko đi đc',source:'vi',target:'zh-Hans'});
  assert.deepEqual(posts.at(-1),{type:'result',id:47,...output});
- assert(cpuPrompts[1].prompt.endsWith('<think>\n\n</think>\n\nRefined:'));
- assert(!cpuPrompts[1].prompt.includes('i dont know'));
+ assert(cpuPrompts[1].prompt.endsWith('<think>\n\n</think>\n\n'));
+ assert(!cpuPrompts[2].prompt.includes('i dont know'));
+ assert(cpuPrompts[3].prompt.includes(output.refined));
+ assert(cpuPrompts[4].prompt.includes(output.translation));
  assert.equal(cpuPrompts[1].options.return_full_text,false);
- assert.equal(promptFor({apply_chat_template:()=>'<|im_start|>assistant\n<think>\n\n</think>\n\n'},[{},{role:'user',content:'draft'}]),'<|im_start|>assistant\n<think>\n\n</think>\n\nRefined:');
- assert.equal(structured('I know.\nTranslation: Tôi biết.\nReading:'),JSON.stringify({refined:'I know.',translation:'Tôi biết.',reading:''}));
- assert.equal(structured('unstructured'), '');
+ assert.equal(promptFor({apply_chat_template:()=>'<|im_start|>assistant\n<think>\n\n</think>\n\n'},'correct','draft'),'<|im_start|>assistant\n<think>\n\n</think>\n\n');
+ assert.equal(clean('Corrected: "I know."'),'I know.');
+ assert.equal(clean('first line\nsecond line'),'');
  const cpuOnly=createRuntime({post:m=>posts.push(m),getAdapter:async()=>{throw Error('must not inspect GPU')},
    loadCpuRuntime:async()=>({env,pipeline:async()=>generator})});
  await cpuOnly.receive({type:'load',mode:'cpu'});

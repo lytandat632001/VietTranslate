@@ -2,7 +2,7 @@
   'use strict';
   const C=typeof module!=='undefined'?require('./contract.js'):root.BlueContract;
   const workerUrl=typeof document!=='undefined'&&document.currentScript?
-    new URL('worker.js?v=14',document.currentScript.src).href:'worker.js?v=14';
+    new URL('worker.js?v=15',document.currentScript.src).href:'worker.js?v=15';
   const supported=()=>typeof Worker!=='undefined'&&typeof root.WebAssembly!=='undefined'&&root.isSecureContext!==false;
   class LocalBlue{
     constructor({makeWorker=()=>new Worker(workerUrl,{type:'module'}),canRun=supported,onChange=()=>{},loadTimeout=300000,inferenceTimeout=90000}={}){

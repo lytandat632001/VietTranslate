@@ -52,4 +52,4 @@ Phiên âm do AI sinh là gợi ý cần kiểm tra. Từ điển khớp câu đ
 Phiên bản native và thiết bị Web chưa tương thích giữ fallback; bộ quy tắc
 tiếng Việt trong clean_draft.dart được dùng chung (review/blue.js là bản biên dịch).
 Không mở dịch vụ đám mây thay thế. Model phải được người dùng chủ động tải
-và hoàn thành self-test trước khi sẵn sàng. Khi đang tải mô hình đã được xác nhận, câu mới chờ trong hàng đợi có giới hạn; hủy và lỗi quay về dự phòng có nhãn. Không âm thầm tải model thứ hai sau lỗi GPU. CPU có thể chậm hơn và chất lượng kém hơn.
+và hoàn thành self-test trước khi sẵn sàng. Khi đang tải mô hình đã được xác nhận, câu mới chờ trong hàng đợi có giới hạn; hủy và lỗi quay về dự phòng có nhãn. Không âm thầm tải model thứ hai sau lỗi GPU. CPU có thể chậm hơn và chất lượng kém hơn. Adapter CPU chia thành sửa câu, dịch câu đã sửa và phiên âm tùy chọn, sau đó chuẩn hóa thành cùng hợp đồng JSON; UI vẫn chỉ hiện một đề xuất.
