@@ -23,6 +23,25 @@ Example: source Vietnamese, destination Simplified Mandarin, draft "mai bận ko
       max_tokens:512,temperature:0.6,top_p:0.8,extra_body:{enable_thinking:false}};
   }
   const digits=s=>[...s.matchAll(/[0-9]+(?:[.,][0-9]+)*/g)].map(m=>m[0]).sort();
+  function looksLanguage(text,code,original=''){
+    const letters=text.match(/\p{L}/gu)||[];
+    if(!letters.length)return true;
+    const han=/\p{Script=Han}/u,kana=/[\p{Script=Hiragana}\p{Script=Katakana}]/u,hangul=/\p{Script=Hangul}/u;
+    const latin=/\p{Script=Latin}/u;
+    const shortUnchanged=text===original&&letters.length<=12&&!/\s/.test(text);
+    if(shortUnchanged)return true; // a single name/acronym may be unchanged
+    if(code==='zh-Hans'||code==='zh-Hant')return han.test(text)&&!hangul.test(text)&&!kana.test(text);
+    if(code==='ja')return (han.test(text)||kana.test(text))&&!hangul.test(text);
+    if(code==='ko')return hangul.test(text);
+    if(code==='en')return letters.filter(l=>latin.test(l)).length>=letters.length*0.7;
+    if(code==='vi'){
+      if(letters.filter(l=>latin.test(l)).length<letters.length*0.7)return false;
+      // A multi-word Vietnamese sentence normally has accents or đ. Reject
+      // obvious English output; accept short unchanged proper nouns above.
+      return /[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]/iu.test(text);
+    }
+    return false;
+  }
   function parse(content,draft,source,target){
     if(typeof content!=='string'||!validInput(draft,source,target))return null;
     let out=content.trim();
@@ -35,14 +54,15 @@ Example: source Vietnamese, destination Simplified Mandarin, draft "mai bận ko
       Object.keys(v).sort().join(',')!=='reading,refined,translation'||
       !['refined','translation','reading'].every(k=>typeof v[k]==='string'))return null;
     const refined=v.refined.trim(),translation=v.translation.trim(),reading=v.reading.trim();
-    if(!refined||!translation||refined.length>Math.min(1200,draft.length*4+80)||
+    if(!refined||!translation||!looksLanguage(refined,source,draft.trim())||!looksLanguage(translation,target,refined)||refined.length>Math.min(1200,draft.length*4+80)||
       translation.length>Math.min(1800,draft.length*6+100)||reading.length>1800)return null;
     if([refined,translation,reading].some(s=>/<\|(?:im_start|im_end|endoftext)|<\/?(?:think|tool_call)>|```/i.test(s)))return null;
     // Conservative safeguard for correction: never change, add or remove digits.
     // This does not prove semantic equivalence; suggestions remain advisory.
     if(JSON.stringify(digits(refined))!==JSON.stringify(digits(draft)))return null;
-    return {refined,translation,reading:target==='vi'?'':reading};
+    const readingValid=reading&&reading.toLowerCase()!==translation.toLowerCase()&&!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(reading);
+    return {refined,translation,reading:target==='vi'||!readingValid?'':reading};
   }
-  const api={languages,maxDraft,validInput,request,parse};
+  const api={languages,maxDraft,validInput,request,parse,looksLanguage};
   if(typeof module!=='undefined')module.exports=api;else root.BlueContract=api;
 })(globalThis);

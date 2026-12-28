@@ -16,6 +16,8 @@ async function checks(){
  assert.equal(C.parse('<think>reason</think>'+JSON.stringify(output),'mai bận ko đi đc','vi','zh-Hans'),null);
  assert.equal(C.parse(JSON.stringify({...output,comment:'extra'}),'mai bận ko đi đc','vi','zh-Hans'),null);
  assert.equal(C.parse('not JSON','mai bận ko đi đc','vi','zh-Hans'),null);
+ assert.equal(C.parse(JSON.stringify({refined:'May be a bit of a problem.',translation:'May be a bit of a problem.',reading:'may be a bit of a problem.'}),'mai bận ko đi đc','vi','zh-Hans'),null);
+ assert.equal(C.parse(JSON.stringify({...output,reading:output.translation}),'mai bận ko đi đc','vi','zh-Hans').reading,'');
  assert.equal(C.validInput('x'.repeat(601),'vi','en'),false);
  assert.equal(C.validInput('hello','en','en'),false);
 
@@ -56,8 +58,8 @@ async function checks(){
  const generator=async(prompt,options)=>{
   cpuPrompts.push({prompt,options});
   let value;
-  if(prompt.includes('Correct the spelling'))value=prompt.includes('i dont know')?"I don't know.":output.refined;
-  else if(prompt.includes('Translate the quoted'))value=prompt.includes("I don't know")?'Tôi không biết.':output.translation;
+  if((prompt.includes('Correct the spelling')||prompt.includes('chỉnh sửa câu tiếng Việt')))value=prompt.includes('i dont know')?"I don't know.":output.refined;
+  else if((prompt.includes('Dịch chính xác')||prompt.includes('将引号中的原文')))value=prompt.includes("I don't know")?'Tôi không biết.':output.translation;
   else value=output.reading;
   return [{generated_text:value}];
  };

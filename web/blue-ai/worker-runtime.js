@@ -43,7 +43,7 @@
       post({type:'phase',phase:'testing',device});
       // Real, harmless inference before presenting a ready status.
       const test=await infer('i dont know','en','vi');
-      if(!test||!/^i\b/i.test(test.refined)||!/know/i.test(test.refined))throw Error('self-test-failed');
+      if(!test||!/^i\b/i.test(test.refined)||!/know/i.test(test.refined)||!/không.*biết/i.test(test.translation))throw Error('self-test-failed');
       post({type:'ready',modelId,device});
     }
     function receive(m){
@@ -56,7 +56,7 @@
           try{
             const result=await infer(m.draft,m.source,m.target);
             post(result?{type:'result',id:m.id,...result}:{type:'result',id:m.id,code:'invalid-output'});
-          }catch{post({type:'result',id:m.id,code:'inference-error'});}
+          }catch(e){post({type:'result',id:m.id,code:['cpu-correction-failed','cpu-translation-failed'].includes(e?.message)?e.message:'inference-error'});}
         }
       }).catch(()=>fail('model-error'));
       return queue;
